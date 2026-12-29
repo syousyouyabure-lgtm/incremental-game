@@ -1,0 +1,174 @@
+import { FACILITIES, FACILITY_ORDER, RESOURCE_META } from '../game/config.ts';
+import { formatMinutes, formatNumber } from '../game/format.ts';
+import {
+  canAfford,
+  getArmorMultiplier,
+  getAutoChopIntervalSec,
+  getAutoChopYield,
+  getBulkFacilityCost,
+  getChopAmount,
+  getMaxAffordableCount,
+  getOfflineCapMinutes,
+  getTotalWorkers,
+  getTownScore,
+  getWeaponMultiplier,
+} from '../game/formulas.ts';
+import type { BuyMode, FacilityId, GameState, ResourceId } from '../game/types.ts';
+import { TownScene } from './TownScene.tsx';
+
+interface TownTabProps {
+  state: GameState;
+  buyMode: BuyMode;
+  onChangeBuyMode: (mode: BuyMode) => void;
+  onChop: () => number;
+  onUpgrade: (id: FacilityId, count: number | 'max') => void;
+}
+
+function getFacilityEffectLabel(id: FacilityId, state: GameState): string {
+  const lv = state.facilities[id];
+  switch (id) {
+    case 'cabin': {
+      if (lv <= 0) return '建設で木こり+1人（10秒ごとに自動伐採を開始！）';
+      const interval = getAutoChopIntervalSec(state);
+      const yieldAmt = getAutoChopYield(state);
+      if (interval >= 1) {
+        return `木こり +${lv}人・${interval.toFixed(1).replace(/\.0$/, '')}秒ごとに自動伐採 (+${formatNumber(yieldAmt)})`;
+      }
+      return `木こり +${lv}人・毎秒 ${(1 / interval).toFixed(1)}回 自動伐採 (+${formatNumber(yieldAmt)})`;
+    }
+    case 'farm':
+      return lv > 0 ? `農夫 ${lv}人が食料を栽培中` : '食料の自動生産を開始';
+    case 'warehouse':
+      return lv > 0 ? `保管上限拡大中（Lv.${lv}）` : '資源上限を拡張';
+    case 'clocktower':
+      return `現在のオフライン上限: ${formatMinutes(getOfflineCapMinutes(state))}`;
+    case 'mine':
+      return lv > 0 ? `鉱夫 ${lv}人が採掘中` : '石材・鉄鉱石の生産＆冒険者解放';
+    case 'inn':
+      return lv > 0 ? `滞在枠 ${5 + lv * 2}人` : '冒険者の来訪がスタート！';
+    case 'weaponShop':
+      return `全ATK ×${getWeaponMultiplier(state).toFixed(2)}`;
+    case 'armorShop':
+      return `全HP/DEF ×${getArmorMultiplier(state).toFixed(2)}`;
+    case 'guild':
+      return lv > 0 ? `無限迷宮解放済み（進行速度+${(lv - 1) * 6}%）` : 'Lv1で無限迷宮を解放！';
+    case 'arcaneLab':
+      return lv > 0 ? `全資源生産 +${lv * 25}%` : '魔晶石と全生産を大幅強化';
+  }
+}
+
+export function TownTab({
+  state,
+  buyMode,
+  onChangeBuyMode,
+  onChop,
+  onUpgrade,
+}: TownTabProps) {
+  const chopAmt = getChopAmount(state);
+  const score = getTownScore(state);
+  const workers = getTotalWorkers(state);
+  const visibleFacilities = FACILITY_ORDER.filter((id) => state.unlocked.facilities[id]);
+
+  return (
+    <>
+      <TownScene state={state} onChop={onChop} />
+
+      <button type="button" id="chop-tree-btn" className="chop-cta" onClick={() => onChop()}>
+        <img src="/sprites/icon_wood.png" alt="" className="pixel" />
+        <span>木を切る (+{formatNumber(chopAmt)})</span>
+      </button>
+
+      <div className="summary-strip">
+        <div className="summary-stats">
+          <span>街発展度: {score}</span>
+          <span>住民: {workers}人</span>
+        </div>
+        {state.unlocked.buyModes && (
+          <div className="buy-mode-group" role="group" aria-label="まとめ買い切替">
+            {(['1', '5', 'max'] as BuyMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                id={`buymode-${mode}`}
+                className={`buy-mode-btn${buyMode === mode ? ' active' : ''}`}
+                onClick={() => onChangeBuyMode(mode)}
+              >
+                {mode === 'max' ? 'MAX' : `×${mode}`}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <h2 className="section-heading">
+        <span>施設（建設・強化のみで街が発展）</span>
+      </h2>
+
+      <div className="card-list">
+        {visibleFacilities.map((id) => {
+          const def = FACILITIES[id];
+          const lv = state.facilities[id];
+          const buyCount =
+            buyMode === 'max'
+              ? Math.max(1, getMaxAffordableCount(state, id))
+              : buyMode === '5'
+                ? 5
+                : 1;
+          const cost = getBulkFacilityCost(id, lv, buyCount);
+          const affordable =
+            buyMode === 'max'
+              ? getMaxAffordableCount(state, id) > 0
+              : canAfford(state.resources, cost);
+
+          return (
+            <div key={id} id={`facility-card-${id}`} className="pixel-card facility-card">
+              <div className="facility-icon-wrap">
+                <img src={def.sprite} alt={def.name} className="pixel" />
+              </div>
+
+              <div className="facility-info">
+                <div className="facility-title-row">
+                  <span className="facility-name">{def.name}</span>
+                  <span className="lv-pill">Lv.{lv}</span>
+                </div>
+                <p className="facility-desc">{def.description}</p>
+                <div className="facility-meta">{getFacilityEffectLabel(id, state)}</div>
+              </div>
+
+              <div className="facility-buy-col">
+                <div className="cost-pills">
+                  {(Object.entries(cost) as [ResourceId, number][]).map(([resId, amt]) => {
+                    const short = state.resources[resId] < amt;
+                    return (
+                      <span
+                        key={resId}
+                        className={`cost-pill${short ? ' short' : ''}`}
+                        title={RESOURCE_META[resId].name}
+                      >
+                        <img
+                          src={RESOURCE_META[resId].icon}
+                          alt={RESOURCE_META[resId].name}
+                          className="pixel"
+                        />
+                        {formatNumber(amt)}
+                      </span>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  id={`upgrade-${id}`}
+                  className={`btn btn-sm ${lv === 0 ? 'btn-orange' : 'btn-green'}`}
+                  disabled={!affordable}
+                  onClick={() => onUpgrade(id, buyMode === 'max' ? 'max' : buyCount)}
+                >
+                  {lv === 0 ? '建設' : `+${buyCount}`}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}

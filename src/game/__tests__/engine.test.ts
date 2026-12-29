@@ -1,0 +1,278 @@
+import { describe, expect, it } from 'vitest';
+import { startDungeonRun, stepDungeon } from '../dungeon.ts';
+import {
+  autoSelectBestParty,
+  buyBuff,
+  chopTree,
+  createInitialState,
+  recruitVisitor,
+  simulateOfflineProgress,
+  tickGame,
+  upgradeFacility,
+} from '../engine.ts';
+import {
+  generateVisitor,
+  getAdventurerEffectiveStats,
+  getArmorMultiplier,
+  getAutoChopIntervalSec,
+  getAutoChopYield,
+  getBuffCost,
+  getExpeditionFoodCost,
+  getOfflineCapMinutes,
+  getPartyCapacity,
+  getProductionRates,
+  getTotalWorkers,
+  getTownScore,
+  getWeaponMultiplier,
+} from '../formulas.ts';
+import { exportSaveString, importSaveString } from '../storage.ts';
+
+function fixedRng(val = 0.5): () => number {
+  return () => val;
+}
+
+describe('core game engine rules', () => {
+  it('starts with 1 woodcutter, manual-only wood (0/s), 0 offline minutes, and only town tab unlocked', () => {
+    const state = createInitialState(1000);
+    expect(getTotalWorkers(state)).toBe(1);
+    expect(getProductionRates(state).wood).toBe(0);
+    expect(getAutoChopIntervalSec(state)).toBe(Number.POSITIVE_INFINITY);
+    expect(getOfflineCapMinutes(state)).toBe(0);
+    expect(state.unlocked.tabs.town).toBe(true);
+    expect(state.unlocked.tabs.adventurers).toBe(false);
+    expect(state.unlocked.tabs.dungeon).toBe(false);
+    expect(state.unlocked.tabs.treasure).toBe(false);
+    expect(state.unlocked.resources.wood).toBe(true);
+    expect(state.unlocked.resources.food).toBe(false);
+
+    tickGame(state, 30, fixedRng());
+    expect(state.resources.wood).toBe(0);
+    expect(state.autoChopCount).toBe(0);
+
+    const gained = chopTree(state);
+    expect(gained).toBe(1);
+    expect(state.resources.wood).toBe(1);
+  });
+
+  it('starts discrete auto-chopping at 10s/chop from cabin Lv.1 and speeds up with upgrades', () => {
+    const state = createInitialState(1000);
+    for (let i = 0; i < 10; i++) {
+      chopTree(state);
+    }
+    expect(state.resources.wood).toBe(10);
+    expect(upgradeFacility(state, 'cabin', 1).ok).toBe(true);
+    expect(state.resources.wood).toBe(0);
+    expect(getAutoChopIntervalSec(state)).toBe(10);
+    expect(getAutoChopYield(state)).toBe(1);
+    expect(getProductionRates(state).wood).toBeCloseTo(0.1, 5);
+
+    tickGame(state, 9.9, fixedRng());
+    expect(state.resources.wood).toBe(0);
+    expect(state.autoChopCount).toBe(0);
+
+    tickGame(state, 0.2, fixedRng());
+    expect(state.resources.wood).toBe(1);
+    expect(state.autoChopCount).toBe(1);
+
+    // Upgrade to cabin Lv.2 -> 5s interval with higher yield
+    state.resources.wood = 100;
+    expect(upgradeFacility(state, 'cabin', 1).ok).toBe(true);
+    expect(getAutoChopIntervalSec(state)).toBe(5);
+    const lv2Yield = getAutoChopYield(state);
+    expect(lv2Yield).toBeGreaterThanOrEqual(2);
+    state.resources.wood = 0;
+    state.autoChopTimer = 0;
+    tickGame(state, 5.1, fixedRng());
+    expect(state.resources.wood).toBe(lv2Yield);
+    expect(state.autoChopCount).toBe(2);
+  });
+
+  it('grants zero offline progress at clocktower Lv 0 and scales 15m -> 30m -> 60m', () => {
+    const state = createInitialState(0);
+    state.lastSavedAt = 0;
+    const none = simulateOfflineProgress(state, 3600 * 1000);
+    expect(none).toBeNull();
+    expect(state.resources.wood).toBe(0);
+
+    // Upgrade clocktower to Lv 1 (15m cap) with cabin still 0 -> no offline wood yet
+    state.resources.wood = 1000;
+    state.resources.food = 1000;
+    state.facilities.warehouse = 5;
+    expect(upgradeFacility(state, 'clocktower', 1).ok).toBe(true);
+    expect(getOfflineCapMinutes(state)).toBe(15);
+
+    state.resources.wood = 0;
+    state.lastSavedAt = 0;
+    const noCabinReport = simulateOfflineProgress(state, 2 * 3600 * 1000);
+    expect(noCabinReport).toBeNull();
+    expect(state.resources.wood).toBe(0);
+
+    // Build cabin Lv.1 -> offline wood gains match 15m cap
+    state.facilities.cabin = 1;
+    state.lastSavedAt = 0;
+    const report = simulateOfflineProgress(state, 2 * 3600 * 1000);
+    expect(report).not.toBeNull();
+    expect(report!.appliedSeconds).toBe(15 * 60);
+    expect(state.resources.wood).toBeCloseTo(90, 5);
+
+    state.resources.wood = 1000;
+    expect(upgradeFacility(state, 'clocktower', 1).ok).toBe(true);
+    expect(getOfflineCapMinutes(state)).toBe(30);
+    expect(upgradeFacility(state, 'clocktower', 1).ok).toBe(true);
+    expect(getOfflineCapMinutes(state)).toBe(60);
+  });
+
+  it('scales newcomer base stats with town score and multiplies shop bonuses globally', () => {
+    const state = createInitialState(1000);
+    state.facilities.inn = 1;
+    const earlyVisitor = generateVisitor(state, 1, fixedRng(0.5));
+
+    // Grow town significantly
+    state.facilities.cabin = 5;
+    state.facilities.farm = 5;
+    state.facilities.mine = 4;
+    state.facilities.weaponShop = 3;
+    state.facilities.armorShop = 3;
+    expect(getTownScore(state)).toBeGreaterThan(earlyVisitor.arrivedTownScore);
+
+    const lateVisitor = generateVisitor(state, 2, fixedRng(0.5));
+    expect(lateVisitor.baseStats.hp).toBeGreaterThan(earlyVisitor.baseStats.hp);
+    expect(lateVisitor.baseStats.atk).toBeGreaterThan(earlyVisitor.baseStats.atk);
+
+    // Shop multipliers boost everyone, multiplying larger base stats even more
+    const wMult = getWeaponMultiplier(state);
+    const aMult = getArmorMultiplier(state);
+    expect(wMult).toBeGreaterThan(1);
+    expect(aMult).toBeGreaterThan(1);
+
+    const earlyBoosted = getAdventurerEffectiveStats(earlyVisitor, state);
+    const lateBoosted = getAdventurerEffectiveStats(lateVisitor, state);
+    expect(earlyBoosted.atk).toBeGreaterThan(earlyVisitor.baseStats.atk);
+    expect(lateBoosted.atk - lateVisitor.baseStats.atk).toBeGreaterThan(
+      earlyBoosted.atk - earlyVisitor.baseStats.atk,
+    );
+  });
+
+  it('always starts dungeon at 1F and banks only cleared floors (1F..N-1F) on wipe', () => {
+    const state = createInitialState(1000);
+    state.facilities.warehouse = 5;
+    state.facilities.mine = 2;
+    state.facilities.inn = 2;
+    state.facilities.guild = 1;
+    state.facilities.weaponShop = 1;
+    state.facilities.armorShop = 1;
+    state.resources.food = 500;
+
+    // Recruit two adventurers
+    state.visitors.push(generateVisitor(state, state.nextEntityId++, fixedRng(0.5)));
+    state.visitors.push(generateVisitor(state, state.nextEntityId++, fixedRng(0.5)));
+    expect(recruitVisitor(state, state.visitors[0].id).ok).toBe(true);
+    expect(recruitVisitor(state, state.visitors[0].id).ok).toBe(true);
+    autoSelectBestParty(state);
+
+    const foodBefore = state.resources.food;
+    const cost = getExpeditionFoodCost(state, state.partyIds.length);
+    const started = startDungeonRun(state, fixedRng(0.1));
+    expect(started.ok).toBe(true);
+    expect(state.resources.food).toBe(foodBefore - cost);
+    expect(state.dungeon.currentFloor?.floor).toBe(1);
+
+    // Simulate until party wipes (step carefully so we catch the first wipe result)
+    let ticks = 0;
+    while (state.dungeon.status === 'running' && ticks < 2000) {
+      stepDungeon(state, 0.25, fixedRng(0.1));
+      ticks++;
+    }
+
+    expect(state.dungeon.status).toBe('idle');
+    expect(state.dungeon.lastResult).not.toBeNull();
+    const res = state.dungeon.lastResult!;
+    expect(res.outcome).toBe('wipe');
+    expect(res.clearedFloor).toBe(res.endedFloor - 1);
+    expect(res.clearedFloor).toBeGreaterThanOrEqual(1);
+    expect(state.resources.treasure).toBe(res.secured.treasure);
+    expect(state.totalEarned.treasure).toBe(res.secured.treasure);
+    expect(state.resources.treasure).toBeGreaterThan(0);
+
+    // Town, facilities, shops, and adventurers are never lost
+    expect(state.facilities.guild).toBe(1);
+    expect(state.facilities.weaponShop).toBe(1);
+    expect(state.roster.length).toBe(2);
+    expect(state.unlocked.tabs.treasure).toBe(true);
+  });
+
+  it('escalates permanent buff costs sharply, expands party slots, and supports auto-dispatch', () => {
+    const state = createInitialState(1000);
+    expect(getBuffCost('partySlot', 0)).toBeLessThan(getBuffCost('partySlot', 1));
+    expect(getBuffCost('partySlot', 2)).toBeGreaterThan(getBuffCost('partySlot', 1) * 5);
+
+    state.resources.treasure = 10_000;
+    expect(getPartyCapacity(state)).toBe(2);
+    expect(buyBuff(state, 'partySlot').ok).toBe(true);
+    expect(getPartyCapacity(state)).toBe(3);
+
+    expect(buyBuff(state, 'autoDispatch').ok).toBe(true);
+    expect(state.dungeon.autoDispatch).toBe(true);
+
+    // Set up a run that wipes and auto-restarts
+    state.facilities.inn = 1;
+    state.facilities.guild = 1;
+    state.resources.food = 200;
+    state.visitors.push(generateVisitor(state, state.nextEntityId++, fixedRng(0.5)));
+    recruitVisitor(state, state.visitors[0].id);
+    expect(startDungeonRun(state, fixedRng(0.1)).ok).toBe(true);
+
+    let wipedOnce = false;
+    let restarted = false;
+    for (let i = 0; i < 600; i++) {
+      stepDungeon(state, 0.25, fixedRng(0.1));
+      if (!wipedOnce && state.dungeon.lastResult?.outcome === 'wipe') {
+        wipedOnce = true;
+      }
+      if (wipedOnce && state.dungeon.status === 'running' && state.dungeon.totalRuns >= 2) {
+        restarted = true;
+        break;
+      }
+    }
+    expect(wipedOnce).toBe(true);
+    expect(restarted).toBe(true);
+    expect(state.dungeon.currentFloor?.floor).toBe(1);
+  });
+
+  it('round-trips full game state via export/import save string', () => {
+    const state = createInitialState(12345);
+    state.resources.wood = 456;
+    state.resources.treasure = 78;
+    state.facilities.cabin = 3;
+    state.facilities.clocktower = 2;
+    state.buffs.prodBoost = 2;
+    const encoded = exportSaveString(state);
+    const restored = importSaveString(encoded);
+    expect(restored).not.toBeNull();
+    expect(restored!.resources.wood).toBe(456);
+    expect(restored!.resources.treasure).toBe(78);
+    expect(restored!.facilities.cabin).toBe(3);
+    expect(restored!.facilities.clocktower).toBe(2);
+    expect(restored!.buffs.prodBoost).toBe(2);
+    expect(getOfflineCapMinutes(restored!)).toBe(30);
+    expect(restored!.unlocked.tabs.treasure).toBe(true);
+  });
+
+  it('recovers missing adventurer trait cleanly when loading legacy/partial saves', () => {
+    const state = createInitialState(12345);
+    state.facilities.inn = 1;
+    const adv = generateVisitor(state, 1, fixedRng(0.5));
+    const partial = {
+      ...state,
+      roster: [{ ...adv, trait: undefined }],
+      partyIds: [adv.id],
+    };
+    const encoded = btoa(
+      String.fromCharCode(...new TextEncoder().encode(JSON.stringify(partial))),
+    );
+    const restored = importSaveString(encoded);
+    expect(restored).not.toBeNull();
+    expect(restored!.roster[0].trait).toBeDefined();
+    expect(restored!.roster[0].trait.mult).toBeDefined();
+  });
+});
