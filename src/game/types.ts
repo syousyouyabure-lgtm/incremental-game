@@ -3,8 +3,6 @@ export type ResourceId = 'wood' | 'food' | 'stone' | 'iron' | 'crystal' | 'treas
 export type FacilityId =
   | 'cabin'
   | 'farm'
-  | 'warehouse'
-  | 'clocktower'
   | 'mine'
   | 'inn'
   | 'weaponShop'
@@ -12,7 +10,7 @@ export type FacilityId =
   | 'guild'
   | 'arcaneLab';
 
-export type FacilityCategory = 'production' | 'support' | 'adventurer';
+export type FacilityCategory = 'production' | 'adventurer';
 
 export type AdventurerJob = 'warrior' | 'swordsman' | 'cleric' | 'rogue' | 'mage';
 

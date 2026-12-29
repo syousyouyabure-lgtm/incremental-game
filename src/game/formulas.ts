@@ -2,11 +2,11 @@ import {
   ADVENTURER_NAMES,
   ADVENTURER_TRAITS,
   BUFFS,
-  CLOCKTOWER_MINUTES,
   FACILITIES,
   FACILITY_ORDER,
   JOBS,
   JOB_ORDER,
+  getOfflineCapMinutesForLevel,
 } from './config.ts';
 import type {
   Adventurer,
@@ -110,21 +110,11 @@ export function getMaxAffordableCount(
 }
 
 export function getOfflineCapMinutes(state: GameState): number {
-  const lv = state.facilities.clocktower;
-  let base = 0;
-  if (lv < CLOCKTOWER_MINUTES.length) {
-    base = CLOCKTOWER_MINUTES[lv];
-  } else {
-    base =
-      CLOCKTOWER_MINUTES[CLOCKTOWER_MINUTES.length - 1] +
-      (lv - (CLOCKTOWER_MINUTES.length - 1)) * 360;
-  }
-  return base + state.buffs.offlineBoost * 30;
+  return getOfflineCapMinutesForLevel(state.buffs.offlineBoost);
 }
 
 export function getResourceCaps(state: GameState): ResourceBag {
-  const wh = state.facilities.warehouse;
-  const mult = (1 + wh * 0.4) * (1 + state.buffs.capBoost * 0.25);
+  const mult = Math.pow(1.4, state.buffs.capBoost);
   return {
     wood: Math.floor(200 * mult),
     food: Math.floor(150 * mult),

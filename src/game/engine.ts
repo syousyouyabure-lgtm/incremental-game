@@ -47,8 +47,6 @@ export function createInitialState(nowMs = Date.now()): GameState {
     facilities: {
       cabin: 0,
       farm: 0,
-      warehouse: 0,
-      clocktower: 0,
       mine: 0,
       inn: 0,
       weaponShop: 0,
@@ -106,8 +104,6 @@ export function createInitialState(nowMs = Date.now()): GameState {
       facilities: {
         cabin: true,
         farm: true,
-        warehouse: false,
-        clocktower: false,
         mine: false,
         inn: false,
         weaponShop: false,
@@ -153,10 +149,8 @@ export function syncUnlocks(state: GameState): void {
   if (f.arcaneLab > 0 || state.resources.crystal > 0 || e.crystal > 0) u.resources.crystal = true;
   if (state.resources.treasure > 0 || e.treasure > 0) u.resources.treasure = true;
 
-  if (f.cabin >= 1 || e.wood >= 25) u.facilities.warehouse = true;
-  if (f.cabin >= 1 || f.farm >= 1) u.facilities.clocktower = true;
   if (f.cabin >= 2 || e.wood >= 50) u.facilities.mine = true;
-  if (f.cabin >= 2 || f.warehouse >= 1 || f.mine >= 1) u.buyModes = true;
+  if (f.cabin >= 2 || f.mine >= 1) u.buyModes = true;
 
   if (f.mine >= 1 || e.stone >= 10) {
     u.facilities.inn = true;

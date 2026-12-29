@@ -5,7 +5,7 @@ import {
   FACILITY_ORDER,
   RESOURCE_META,
 } from '../game/config.ts';
-import { formatMinutes, formatNumber } from '../game/format.ts';
+import { formatNumber } from '../game/format.ts';
 import {
   canAfford,
   getArmorMultiplier,
@@ -15,7 +15,6 @@ import {
   getChopAmount,
   getFacilityCost,
   getMaxAffordableCount,
-  getOfflineCapMinutes,
   getPartyCapacity,
   getRemainingFacilityLevels,
   getTotalWorkers,
@@ -53,10 +52,6 @@ function getFacilityEffectLabel(id: FacilityId, state: GameState): string {
     }
     case 'farm':
       return lv > 0 ? `農夫 ${lv}人が食料を栽培中` : '食料の自動生産を開始';
-    case 'warehouse':
-      return lv > 0 ? `保管上限拡大中（Lv.${lv}）` : '資源上限を拡張';
-    case 'clocktower':
-      return `現在のオフライン上限: ${formatMinutes(getOfflineCapMinutes(state))}`;
     case 'mine':
       return lv > 0 ? `鉱夫 ${lv}人が採掘中` : '石材・鉄鉱石の生産＆冒険者解放';
     case 'inn':

@@ -90,7 +90,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       <div className="dirt-path" />
 
       {/* Back row buildings (unlocked dynamically) */}
-      {f.clocktower > 0 && (
+      {state.buffs.offlineBoost > 0 && (
         <img
           src="/sprites/clocktower.png"
           alt="時計塔"
@@ -132,7 +132,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
           style={{ left: '16%', bottom: '86px', width: '66px', height: '66px', zIndex: 2 }}
         />
       )}
-      {f.warehouse > 0 && (
+      {state.buffs.capBoost > 0 && (
         <img
           src="/sprites/warehouse.png"
           alt="倉庫"

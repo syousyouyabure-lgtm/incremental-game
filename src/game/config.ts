@@ -1,3 +1,4 @@
+import { formatMinutes } from './format.ts';
 import type {
   AdventurerJob,
   AdventurerTrait,
@@ -11,12 +12,24 @@ import type {
   ResourceId,
 } from './types.ts';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'lumber_labyrinth_save_v1';
+
+export const OFFLINE_CAP_MINUTES = [0, 15, 30, 60, 120, 240, 480, 720];
+
+export function getOfflineCapMinutesForLevel(lv: number): number {
+  if (lv <= 0) return 0;
+  if (lv < OFFLINE_CAP_MINUTES.length) {
+    return OFFLINE_CAP_MINUTES[lv];
+  }
+  return (
+    OFFLINE_CAP_MINUTES[OFFLINE_CAP_MINUTES.length - 1] +
+    (lv - (OFFLINE_CAP_MINUTES.length - 1)) * 360
+  );
+}
 
 export const FACILITY_CATEGORIES: { id: FacilityCategory; label: string }[] = [
   { id: 'production', label: '生産' },
-  { id: 'support', label: '支援' },
   { id: 'adventurer', label: '冒険者' },
 ];
 
@@ -54,8 +67,6 @@ export const RESOURCE_ORDER: ResourceId[] = [
 export const FACILITY_ORDER: FacilityId[] = [
   'cabin',
   'farm',
-  'warehouse',
-  'clocktower',
   'mine',
   'inn',
   'guild',
@@ -86,28 +97,6 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
     scoreWeight: 1,
     baseCost: { wood: 18 },
     costGrowth: 1.25,
-  },
-  warehouse: {
-    id: 'warehouse',
-    name: '倉庫',
-    category: 'support',
-    workerTitle: '番人',
-    description: '木材・食料・石材・鉄鉱石の保管上限を拡張する。',
-    sprite: '/sprites/warehouse.png',
-    scoreWeight: 1,
-    baseCost: { wood: 35, food: 12 },
-    costGrowth: 1.35,
-  },
-  clocktower: {
-    id: 'clocktower',
-    name: '時計塔',
-    category: 'support',
-    workerTitle: '時計守',
-    description: 'オフライン進行できる時間上限を延ばす（初期0分）。',
-    sprite: '/sprites/clocktower.png',
-    scoreWeight: 2,
-    baseCost: { wood: 55, food: 20 },
-    costGrowth: 1.5,
   },
   mine: {
     id: 'mine',
@@ -342,21 +331,21 @@ export const BUFFS: Record<BuffId, BuffDef> = {
     id: 'capBoost',
     name: '四次元の蔵',
     category: 'town',
-    description: '資源の保管上限を恒久的に拡張。',
-    maxLevel: 20,
-    baseCost: 10,
-    costGrowth: 2.25,
-    effectLabel: (lv) => `上限 ×${(1 + lv * 0.25).toFixed(2)}`,
+    description: '倉庫を拡張し、木材・食料・石材・鉄鉱石の保管上限を恒久的に引き上げる（Lv1で街に倉庫が建つ）。',
+    maxLevel: 25,
+    baseCost: 6,
+    costGrowth: 1.8,
+    effectLabel: (lv) => `上限 ×${Math.pow(1.4, lv).toFixed(2)}`,
   },
   offlineBoost: {
     id: 'offlineBoost',
     name: '永遠の砂時計',
     category: 'town',
-    description: 'オフライン進行上限に +30分/Lv を追加。',
-    maxLevel: 24,
-    baseCost: 18,
-    costGrowth: 2.35,
-    effectLabel: (lv) => `上限 +${lv * 30}分`,
+    description: 'オフライン進行できる時間上限を解放・延長する（初期0分・Lv1で街に時計塔が建つ）。',
+    maxLevel: 12,
+    baseCost: 8,
+    costGrowth: 2.1,
+    effectLabel: (lv) => `上限 ${formatMinutes(getOfflineCapMinutesForLevel(lv))}`,
   },
   innSpeed: {
     id: 'innSpeed',
@@ -479,5 +468,3 @@ export const BUFFS: Record<BuffId, BuffDef> = {
     effectLabel: (lv) => `全領域 ×${Math.pow(1.25, lv).toFixed(2)}`,
   },
 };
-
-export const CLOCKTOWER_MINUTES = [0, 15, 30, 60, 120, 240, 480, 720];

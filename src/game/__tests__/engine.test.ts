@@ -23,6 +23,7 @@ import {
   getOfflineCapMinutes,
   getPartyCapacity,
   getProductionRates,
+  getResourceCaps,
   getTotalWorkers,
   getTownScore,
   getVisitorBaseScale,
@@ -99,18 +100,25 @@ describe('core game engine rules', () => {
     expect(getChopAmount(state)).toBe(2);
   });
 
-  it('grants zero offline progress at clocktower Lv 0 and scales 15m -> 30m -> 60m', () => {
+  it('grants zero offline progress at offlineBoost Lv 0 and scales 15m -> 30m -> 60m', () => {
     const state = createInitialState(0);
     state.lastSavedAt = 0;
     const none = simulateOfflineProgress(state, 3600 * 1000);
     expect(none).toBeNull();
     expect(state.resources.wood).toBe(0);
+    expect(getResourceCaps(state).wood).toBe(200);
 
-    // Upgrade clocktower to Lv 1 (15m cap) with cabin still 0 -> no offline wood yet
+    // Upgrade capBoost to Lv 2 and verify multiplicative scaling (Math.floor(200 * 1.4^2) = 391)
+    state.resources.treasure = 1000;
+    expect(buyBuff(state, 'capBoost').ok).toBe(true);
+    expect(buyBuff(state, 'capBoost').ok).toBe(true);
+    expect(getResourceCaps(state).wood).toBe(Math.floor(200 * Math.pow(1.4, 2)));
+
+    // Upgrade offlineBoost to Lv 1 (15m cap) with cabin still 0 -> no offline wood yet
+    state.buffs.capBoost = 5;
     state.resources.wood = 1000;
     state.resources.food = 1000;
-    state.facilities.warehouse = 5;
-    expect(upgradeFacility(state, 'clocktower', 1).ok).toBe(true);
+    expect(buyBuff(state, 'offlineBoost').ok).toBe(true);
     expect(getOfflineCapMinutes(state)).toBe(15);
 
     state.resources.wood = 0;
@@ -127,10 +135,9 @@ describe('core game engine rules', () => {
     expect(report!.appliedSeconds).toBe(15 * 60);
     expect(state.resources.wood).toBeCloseTo(90, 5);
 
-    state.resources.wood = 1000;
-    expect(upgradeFacility(state, 'clocktower', 1).ok).toBe(true);
+    expect(buyBuff(state, 'offlineBoost').ok).toBe(true);
     expect(getOfflineCapMinutes(state)).toBe(30);
-    expect(upgradeFacility(state, 'clocktower', 1).ok).toBe(true);
+    expect(buyBuff(state, 'offlineBoost').ok).toBe(true);
     expect(getOfflineCapMinutes(state)).toBe(60);
   });
 
@@ -169,7 +176,7 @@ describe('core game engine rules', () => {
 
   it('always starts dungeon at 1F and banks only cleared floors (1F..N-1F) on wipe', () => {
     const state = createInitialState(1000);
-    state.facilities.warehouse = 5;
+    state.buffs.capBoost = 5;
     state.facilities.mine = 2;
     state.facilities.inn = 2;
     state.facilities.guild = 1;
@@ -288,7 +295,7 @@ describe('core game engine rules', () => {
     state.resources.wood = 456;
     state.resources.treasure = 78;
     state.facilities.cabin = 3;
-    state.facilities.clocktower = 2;
+    state.buffs.offlineBoost = 2;
     state.buffs.prodBoost = 2;
     const encoded = exportSaveString(state);
     const restored = importSaveString(encoded);
@@ -296,7 +303,7 @@ describe('core game engine rules', () => {
     expect(restored!.resources.wood).toBe(456);
     expect(restored!.resources.treasure).toBe(78);
     expect(restored!.facilities.cabin).toBe(3);
-    expect(restored!.facilities.clocktower).toBe(2);
+    expect(restored!.buffs.offlineBoost).toBe(2);
     expect(restored!.buffs.prodBoost).toBe(2);
     expect(getOfflineCapMinutes(restored!)).toBe(30);
     expect(restored!.unlocked.tabs.treasure).toBe(true);
@@ -330,9 +337,9 @@ describe('core game engine rules', () => {
     expect(formatRate(0.1)).toBe('0.1/s');
   });
 
-  it('rejects old save versions so incompatible v1 saves reset cleanly', () => {
+  it('rejects old save versions so incompatible v1/v2 saves reset cleanly', () => {
     const state = createInitialState(1000);
-    const oldSave = { ...state, version: 1 };
-    expect(mergeSaveWithDefaults(oldSave)).toBeNull();
+    expect(mergeSaveWithDefaults({ ...state, version: 1 })).toBeNull();
+    expect(mergeSaveWithDefaults({ ...state, version: 2 })).toBeNull();
   });
 });

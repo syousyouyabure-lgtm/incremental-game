@@ -175,8 +175,6 @@ export default function App() {
             `冒険者ギルドLv.${stateRef.current.facilities.guild}！最大${getPartyCapacity(stateRef.current)}人パーティで出撃可能！`,
           );
         }
-      } else if (id === 'clocktower' && stateRef.current.facilities.clocktower === res.purchased) {
-        notify('時計塔が建ち、オフライン進行が解放されました！');
       } else if (id === 'inn' && stateRef.current.facilities.inn === res.purchased) {
         notify('宿屋が建ち、冒険者がやってきました！');
       }
@@ -261,7 +259,13 @@ export default function App() {
     if (res.ok) {
       playTreasure();
       commit(true);
-      notify(`「${BUFFS[id].name}」を強化しました！`);
+      if (id === 'offlineBoost' && stateRef.current.buffs.offlineBoost === 1) {
+        notify('街に時計塔が建ち、オフライン進行が解放されました！');
+      } else if (id === 'capBoost' && stateRef.current.buffs.capBoost === 1) {
+        notify('街に倉庫が建ち、資源の保管上限が広がりました！');
+      } else {
+        notify(`「${BUFFS[id].name}」を強化しました！`);
+      }
     }
   };
 
