@@ -31,8 +31,8 @@ export function getTownScore(state: GameState): number {
 }
 
 export function getTotalWorkers(state: GameState): number {
-  // Starts with 1 woodcutter at the beginning tree before any cabin is built.
-  let workers = 1;
+  // Player is the first woodcutter; NPC residents start at 0 and arrive as facilities are built.
+  let workers = 0;
   for (const id of FACILITY_ORDER) {
     workers += state.facilities[id];
   }

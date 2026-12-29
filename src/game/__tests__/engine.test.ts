@@ -46,9 +46,9 @@ function fixedRng(val = 0.5): () => number {
 }
 
 describe('core game engine rules', () => {
-  it('starts with 1 woodcutter, manual-only wood (0/s), 0 offline minutes, and only town tab unlocked', () => {
+  it('starts with 0 NPC workers, manual-only wood (0/s), 0 offline minutes, and only town tab unlocked', () => {
     const state = createInitialState(1000);
-    expect(getTotalWorkers(state)).toBe(1);
+    expect(getTotalWorkers(state)).toBe(0);
     expect(getProductionRates(state).wood).toBe(0);
     expect(getAutoChopIntervalSec(state)).toBe(Number.POSITIVE_INFINITY);
     expect(getOfflineCapMinutes(state)).toBe(0);
@@ -368,6 +368,10 @@ describe('core game engine rules', () => {
     const state = createInitialState(1000);
     const sim = createTownSim();
     syncTownSimAgents(sim, state);
+    expect(sim.agents.length).toBe(0);
+
+    state.facilities.cabin = 1;
+    syncTownSimAgents(sim, state);
     expect(sim.agents.length).toBe(1);
     expect(sim.agents[0].kind).toBe('woodcutter');
 
@@ -427,13 +431,24 @@ describe('core game engine rules', () => {
 
   it('cycles 5-frame chop, walk, and work animations cleanly', () => {
     const state = createInitialState(1000);
+    state.facilities.cabin = 1;
     const sim = createTownSim();
     syncTownSimAgents(sim, state);
 
-    // Phase 0 woodcutter chop: windup (3) -> strike (4) -> idle (0)
+    // Woodcutter stands beside the Beginning Tree.
     const wc = sim.agents[0];
     expect(wc.sheet).toBe('sprites/woodcutter_sheet.png');
+    wc.gx = wc.workSpot.x;
+    wc.gy = wc.workSpot.y;
+
+    // Manual tree tap bounces the tree without swinging woodcutters.
     triggerTreeChopEffect(sim, 1, fixedRng(0.2));
+    expect(sim.treeBounce).toBeGreaterThan(0);
+    expect(wc.actionFlash).toBe(0);
+    expect(wc.animFrame).toBe(0);
+
+    // Auto-chop swings nearby woodcutter: windup (3) -> strike (4) -> idle (0).
+    triggerTreeChopEffect(sim, 1, fixedRng(0.2), true);
     expect(wc.animFrame).toBe(3);
     stepTownSim(sim, state, 0.08, fixedRng(0.2));
     expect(wc.animFrame).toBe(3);

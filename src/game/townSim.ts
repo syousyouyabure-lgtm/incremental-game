@@ -557,8 +557,8 @@ function getAgentSpecs(state: GameState): AgentSpec[] {
   const f = state.facilities;
   const specs: AgentSpec[] = [];
 
-  // Always 1 initial woodcutter beside the Beginning Tree.
-  const woodcutterCount = f.cabin <= 0 ? 1 : 1 + Math.min(2, f.cabin);
+  // Player is the first woodcutter; NPC woodcutters arrive starting at cabin Lv.1 (up to 3 shown).
+  const woodcutterCount = Math.min(3, f.cabin);
   for (let i = 0; i < woodcutterCount; i++) {
     const treeSpot =
       i === 0 ? { x: 6, y: 7 } : i === 1 ? { x: 6, y: 8 } : { x: 7, y: 8 };
@@ -566,7 +566,7 @@ function getAgentSpecs(state: GameState): AgentSpec[] {
       id: `woodcutter_${i}`,
       kind: 'woodcutter',
       sprite: 'sprites/woodcutter.png',
-      home: f.cabin > 0 ? TOWN_BUILDING_MAP.cabin.door : treeSpot,
+      home: TOWN_BUILDING_MAP.cabin.door,
       workSpot: treeSpot,
       speed: 1.35 + (i % 2) * 0.15,
       inDungeon: false,
@@ -802,7 +802,6 @@ function pickDestination(
 ): TileCoord {
   const f = state.facilities;
   if (agent.kind === 'woodcutter') {
-    if (f.cabin <= 0) return agent.workSpot;
     return rng() < 0.55 ? agent.workSpot : agent.home;
   }
   if (agent.kind === 'farmer') {
@@ -867,6 +866,7 @@ export function triggerTreeChopEffect(
   sim: TownSimState,
   amount: number,
   rng: RngFn = Math.random,
+  swingWoodcutters = false,
 ): void {
   const tree = TOWN_BUILDING_MAP.tree;
   const wp = isoToWorld(tree.gx, tree.gy);
@@ -884,22 +884,14 @@ export function triggerTreeChopEffect(
   if (sim.floatingTexts.length > 16) {
     sim.floatingTexts = sim.floatingTexts.slice(-16);
   }
-  // Swing nearby woodcutters (always swing woodcutter_0 if none are nearby).
-  let swungAny = false;
-  for (const a of sim.agents) {
-    if (a.kind === 'woodcutter' && Math.hypot(a.gx - tree.gx, a.gy - tree.gy) < 2.2) {
-      a.actionFlash = 0.34;
-      a.animFrame = 3;
-      a.facing = a.gx <= tree.gx ? 1 : -1;
-      swungAny = true;
-    }
-  }
-  if (!swungAny) {
-    const primary = sim.agents.find((a) => a.id === 'woodcutter_0');
-    if (primary) {
-      primary.actionFlash = 0.34;
-      primary.animFrame = 3;
-      primary.facing = primary.gx <= tree.gx ? 1 : -1;
+  if (swingWoodcutters) {
+    // Only swing woodcutters currently near the tree (never force manual tap or distant walkers).
+    for (const a of sim.agents) {
+      if (a.kind === 'woodcutter' && Math.hypot(a.gx - tree.gx, a.gy - tree.gy) < 2.2) {
+        a.actionFlash = 0.34;
+        a.animFrame = 3;
+        a.facing = a.gx <= tree.gx ? 1 : -1;
+      }
     }
   }
 }
@@ -1014,7 +1006,7 @@ export function stepTownSim(
   } else if (state.autoChopCount > sim.lastAutoChopCount) {
     const delta = state.autoChopCount - sim.lastAutoChopCount;
     sim.lastAutoChopCount = state.autoChopCount;
-    triggerTreeChopEffect(sim, delta, rng);
+    triggerTreeChopEffect(sim, delta, rng, true);
   }
 
   const tiles = getTownTiles(state);
@@ -1077,13 +1069,6 @@ export function stepTownSim(
     } else {
       // Idle or working at destination
       agent.timer -= dt;
-      if (agent.kind === 'woodcutter' && state.facilities.cabin <= 0) {
-        agent.state = 'idle';
-        agent.facing = 1;
-        agent.timer = 1.5;
-        updateAgentAnimFrame(sim, agent, dt, rng);
-        continue;
-      }
       if (agent.timer <= 0) {
         const dest = pickDestination(agent, state, rng);
         const path = findTilePath(tiles, blocked, { x: agent.gx, y: agent.gy }, dest);

@@ -43,9 +43,9 @@ function getFacilityEffectLabel(id: FacilityId, state: GameState): string {
       const interval = getAutoChopIntervalSec(state);
       const yieldAmt = getAutoChopYield(state);
       if (interval >= 1) {
-        return `木こり +${lv}人・${interval.toFixed(1).replace(/\.0$/, '')}秒ごとに自動伐採 (+${formatNumber(yieldAmt)})`;
+        return `木こり ${lv}人・${interval.toFixed(1).replace(/\.0$/, '')}秒ごとに自動伐採 (+${formatNumber(yieldAmt)})`;
       }
-      return `木こり +${lv}人・毎秒 ${(1 / interval).toFixed(1)}回 自動伐採 (+${formatNumber(yieldAmt)})`;
+      return `木こり ${lv}人・毎秒 ${(1 / interval).toFixed(1)}回 自動伐採 (+${formatNumber(yieldAmt)})`;
     }
     case 'farm':
       return lv > 0 ? `農夫 ${lv}人が食料を栽培中` : '食料の自動生産を開始';
