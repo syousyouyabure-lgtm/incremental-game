@@ -39,6 +39,12 @@ export function OfflineModal({ report, onClose }: OfflineModalProps) {
 
 interface SettingsModalProps {
   exportText: string;
+  bgmEnabled: boolean;
+  bgmVolume: number;
+  sfxEnabled: boolean;
+  onToggleBgm: () => void;
+  onChangeBgmVolume: (vol: number) => void;
+  onToggleSfx: () => void;
   onClose: () => void;
   onManualSave: () => void;
   onImport: (encoded: string) => boolean;
@@ -47,6 +53,12 @@ interface SettingsModalProps {
 
 export function SettingsModal({
   exportText,
+  bgmEnabled,
+  bgmVolume,
+  sfxEnabled,
+  onToggleBgm,
+  onChangeBgmVolume,
+  onToggleSfx,
   onClose,
   onManualSave,
   onImport,
@@ -84,6 +96,41 @@ export function SettingsModal({
             ×
           </button>
         </h3>
+
+        <div className="sound-settings-box">
+          <div className="sound-settings-heading">サウンド設定</div>
+          <div className="sound-toggle-row">
+            <button
+              type="button"
+              id="bgm-toggle-btn"
+              className={`btn btn-sm${bgmEnabled ? ' btn-green' : ''}`}
+              style={{ flex: 1 }}
+              onClick={onToggleBgm}
+            >
+              🎵 BGM: {bgmEnabled ? 'ON' : 'OFF'}
+            </button>
+            <button
+              type="button"
+              id="sfx-toggle-btn"
+              className={`btn btn-sm${sfxEnabled ? ' btn-green' : ''}`}
+              style={{ flex: 1 }}
+              onClick={onToggleSfx}
+            >
+              🔔 効果音: {sfxEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <label className="sound-volume-row" htmlFor="bgm-volume-slider">
+            <span>BGM音量: {Math.round(bgmVolume * 100)}%</span>
+            <input
+              id="bgm-volume-slider"
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(bgmVolume * 100)}
+              onChange={(e) => onChangeBgmVolume(Number(e.currentTarget.value) / 100)}
+            />
+          </label>
+        </div>
 
         <button type="button" className="btn btn-green" onClick={onManualSave}>
           今すぐセーブ

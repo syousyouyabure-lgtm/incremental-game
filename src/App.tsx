@@ -25,15 +25,34 @@ import {
   togglePartyMember,
   upgradeFacility,
 } from './game/engine.ts';
-import { getBuffCost, getPartyCapacity } from './game/formulas.ts';
+import {
+  getBgmVolume,
+  getTownBgmTier,
+  isBgmEnabled,
+  selectBgmTrack,
+  setBgmDesiredState,
+  setBgmEnabled,
+  setBgmSuspended,
+  setBgmVolume,
+  stopBgm,
+  syncBgmAudioState,
+  unlockAndStartBgm,
+} from './game/bgm.ts';
+import { getBuffCost, getPartyCapacity, getTownScore } from './game/formulas.ts';
 import {
   isMuted,
+  isSfxEnabled,
+  playBossClearFanfare,
   playBuild,
   playChop,
   playClick,
+  playDungeonWipeJingle,
+  playFirstBuildFanfare,
   playRecruit,
   playTreasure,
   setMuted,
+  setSfxEnabled,
+  unlockAudioContext,
 } from './game/sfx.ts';
 import {
   clearStorage,
@@ -113,12 +132,19 @@ export default function App() {
   const [activeOverlay, setActiveOverlay] = useState<TabId | null>(null);
   const [buyMode, setBuyMode] = useState<BuyMode>('1');
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
+  const [bgmEnabled, setBgmEnabledState] = useState<boolean>(() => isBgmEnabled());
+  const [bgmVolume, setBgmVolumeState] = useState<number>(() => getBgmVolume());
+  const [sfxEnabled, setSfxEnabledState] = useState<boolean>(() => isSfxEnabled());
   const [showSettings, setShowSettings] = useState(false);
   const [offlineReport, setOfflineReport] = useState<OfflineReport | null>(
     initialRef.current.report,
   );
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const lastResultTsRef = useRef<number | null>(
+    initialRef.current.state.dungeon.lastResult?.timestamp ?? null,
+  );
+  const lastTopLogRef = useRef<string>(initialRef.current.state.dungeon.logs[0] ?? '');
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -130,6 +156,56 @@ export default function App() {
     setView(cloneViewState(stateRef.current));
     if (shouldSave) saveToStorage(stateRef.current);
   };
+
+  // Unlock shared Web Audio context & start BGM on the first user gesture.
+  useEffect(() => {
+    const handleFirstGesture = () => {
+      unlockAudioContext();
+      unlockAndStartBgm();
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+    };
+    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+      stopBgm();
+    };
+  }, []);
+
+  // Keep desired BGM track (town / dungeon / boss) and town arrangement tier synced.
+  const currentRoomType = view.dungeon.currentFloor
+    ? view.dungeon.currentFloor.rooms[view.dungeon.currentFloor.currentRoomIndex]?.type ?? null
+    : null;
+  const currentTownScore = getTownScore(view);
+  useEffect(() => {
+    setBgmDesiredState(
+      selectBgmTrack(activeOverlay, view.dungeon),
+      getTownBgmTier(currentTownScore),
+    );
+  }, [activeOverlay, view.dungeon.status, currentRoomType, currentTownScore]);
+
+  // Play boss-clear fanfare and dungeon-wipe jingle on newly arrived events.
+  const topLog = view.dungeon.logs[0] ?? '';
+  const latestResultTs = view.dungeon.lastResult?.timestamp ?? null;
+  const latestResultOutcome = view.dungeon.lastResult?.outcome ?? null;
+  useEffect(() => {
+    if (topLog && topLog !== lastTopLogRef.current) {
+      if (topLog.includes('BOSS撃破！')) {
+        playBossClearFanfare();
+      }
+      lastTopLogRef.current = topLog;
+    }
+  }, [topLog]);
+  useEffect(() => {
+    if (latestResultTs !== null && latestResultTs !== lastResultTsRef.current) {
+      if (latestResultOutcome === 'wipe') {
+        playDungeonWipeJingle();
+      }
+      lastResultTsRef.current = latestResultTs;
+    }
+  }, [latestResultTs, latestResultOutcome]);
 
   useEffect(() => {
     let lastMs = performance.now();
@@ -151,7 +227,9 @@ export default function App() {
 
     const handleBeforeUnload = () => saveToStorage(stateRef.current);
     const handleVisibility = () => {
-      if (document.visibilityState === 'hidden') {
+      const hidden = document.visibilityState === 'hidden';
+      setBgmSuspended(hidden);
+      if (hidden) {
         saveToStorage(stateRef.current);
       }
     };
@@ -174,9 +252,14 @@ export default function App() {
   };
 
   const handleUpgrade = (id: FacilityId, count: number | 'max') => {
+    const prevLv = stateRef.current.facilities[id];
     const res = upgradeFacility(stateRef.current, id, count);
     if (res.ok) {
-      playBuild();
+      if (prevLv === 0) {
+        playFirstBuildFanfare();
+      } else {
+        playBuild();
+      }
       commit(true);
       if (id === 'guild') {
         if (stateRef.current.facilities.guild === res.purchased) {
@@ -292,12 +375,41 @@ export default function App() {
     const next = !muted;
     setMuted(next);
     setMutedState(next);
+    syncBgmAudioState();
+    if (!next) {
+      unlockAndStartBgm();
+    }
+  };
+
+  const handleToggleBgm = () => {
+    const next = !bgmEnabled;
+    setBgmEnabled(next);
+    setBgmEnabledState(next);
+    if (next && !muted) {
+      unlockAndStartBgm();
+    }
+  };
+
+  const handleChangeBgmVolume = (vol: number) => {
+    setBgmVolume(vol);
+    setBgmVolumeState(vol);
+  };
+
+  const handleToggleSfx = () => {
+    const next = !sfxEnabled;
+    setSfxEnabled(next);
+    setSfxEnabledState(next);
+    if (next && !muted) {
+      playClick();
+    }
   };
 
   const handleImport = (encoded: string): boolean => {
     const imported = importSaveString(encoded);
     if (!imported) return false;
     stateRef.current = imported;
+    lastResultTsRef.current = imported.dungeon.lastResult?.timestamp ?? null;
+    lastTopLogRef.current = imported.dungeon.logs[0] ?? '';
     saveToStorage(stateRef.current);
     setActiveOverlay(null);
     setView(cloneViewState(stateRef.current));
@@ -308,6 +420,8 @@ export default function App() {
   const handleReset = () => {
     clearStorage();
     stateRef.current = createInitialState(Date.now());
+    lastResultTsRef.current = null;
+    lastTopLogRef.current = '';
     saveToStorage(stateRef.current);
     setActiveOverlay(null);
     setView(cloneViewState(stateRef.current));
@@ -428,6 +542,12 @@ export default function App() {
       {showSettings && (
         <SettingsModal
           exportText={exportSaveString(stateRef.current)}
+          bgmEnabled={bgmEnabled}
+          bgmVolume={bgmVolume}
+          sfxEnabled={sfxEnabled}
+          onToggleBgm={handleToggleBgm}
+          onChangeBgmVolume={handleChangeBgmVolume}
+          onToggleSfx={handleToggleSfx}
           onClose={() => setShowSettings(false)}
           onManualSave={() => {
             saveToStorage(stateRef.current);

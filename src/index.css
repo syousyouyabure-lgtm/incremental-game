@@ -1715,3 +1715,40 @@ textarea {
   border: 2px dashed #9f7c58;
   border-radius: 6px;
 }
+
+.sound-settings-box {
+  background: var(--surface-muted);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sound-settings-heading {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.sound-toggle-row {
+  display: flex;
+  gap: 6px;
+}
+
+.sound-volume-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.sound-volume-row input[type='range'] {
+  flex: 1;
+  accent-color: var(--orange);
+  cursor: pointer;
+}

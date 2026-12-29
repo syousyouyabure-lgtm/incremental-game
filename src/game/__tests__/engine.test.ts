@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BGM_TRACKS, getTownBgmTier, midiToFreq, selectBgmTrack } from '../bgm.ts';
 import { startDungeonRun, stepDungeon } from '../dungeon.ts';
 import {
   autoSelectBestParty,
@@ -581,5 +582,56 @@ describe('core game engine rules', () => {
     toggleFastMode(state);
     expect(state.dungeon.fastMode).toBe(true);
     expect(state.dungeon.blitzMode).toBe(true);
+  });
+
+  it('selects town/dungeon/boss BGM tracks, scales town layers, and defines valid 64-step loops', () => {
+    expect(midiToFreq(69)).toBeCloseTo(440, 5);
+    expect(midiToFreq(60)).toBeCloseTo(261.63, 2);
+
+    expect(getTownBgmTier(0)).toBe(0);
+    expect(getTownBgmTier(1)).toBe(1);
+    expect(getTownBgmTier(7)).toBe(1);
+    expect(getTownBgmTier(8)).toBe(2);
+
+    const state = createInitialState(1000);
+    state.facilities.inn = 1;
+    state.facilities.guild = 1;
+    state.resources.food = 500;
+    state.visitors.push(generateVisitor(state, state.nextEntityId++, fixedRng(0.5)));
+    expect(recruitVisitor(state, state.visitors[0].id).ok).toBe(true);
+    autoSelectBestParty(state);
+
+    // Idle dungeon always plays town theme
+    expect(selectBgmTrack(null, state.dungeon)).toBe('town');
+    expect(selectBgmTrack('dungeon', state.dungeon)).toBe('town');
+
+    // Start run -> plays dungeon only when dungeon overlay is open
+    expect(startDungeonRun(state, fixedRng(0.5)).ok).toBe(true);
+    expect(selectBgmTrack(null, state.dungeon)).toBe('town');
+    expect(selectBgmTrack('town', state.dungeon)).toBe('town');
+    expect(selectBgmTrack('adventurers', state.dungeon)).toBe('town');
+    expect(selectBgmTrack('treasure', state.dungeon)).toBe('town');
+    expect(selectBgmTrack('dungeon', state.dungeon)).toBe('dungeon');
+
+    // Boss room switches to boss BGM when dungeon overlay is open
+    const room = state.dungeon.currentFloor!.rooms[0];
+    room.type = 'boss';
+    expect(selectBgmTrack('dungeon', state.dungeon)).toBe('boss');
+    expect(selectBgmTrack('town', state.dungeon)).toBe('town');
+
+    // All 3 BGM compositions have valid 64-step loops
+    for (const id of ['town', 'dungeon', 'boss'] as const) {
+      const track = BGM_TRACKS[id];
+      expect(track.steps).toBe(64);
+      expect(track.bpm).toBeGreaterThan(0);
+      expect(track.lead.length).toBe(64);
+      expect(track.harmony.length).toBe(64);
+      expect(track.arp.length).toBe(64);
+      expect(track.bass.length).toBe(64);
+      expect(track.drums.length).toBe(64);
+      expect(track.lead.some((n) => n !== null)).toBe(true);
+      expect(track.arp.some((n) => n !== null)).toBe(true);
+      expect(track.bass.some((n) => n !== null)).toBe(true);
+    }
   });
 });
