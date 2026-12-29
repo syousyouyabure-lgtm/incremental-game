@@ -375,15 +375,15 @@ describe('core game engine rules', () => {
     expect(sim.agents.length).toBe(1);
     expect(sim.agents[0].kind).toBe('woodcutter');
 
-    // Grow town with all buildings and adventurers
-    state.facilities.cabin = 2;
-    state.facilities.farm = 1;
-    state.facilities.mine = 1;
+    // Grow town with all buildings upgraded past Lv.1 and verify worker counts remain 1 per facility
+    state.facilities.cabin = 5;
+    state.facilities.farm = 4;
+    state.facilities.mine = 3;
     state.facilities.inn = 1;
     state.facilities.guild = 1;
     state.facilities.weaponShop = 1;
     state.facilities.armorShop = 1;
-    state.facilities.arcaneLab = 1;
+    state.facilities.arcaneLab = 2;
     state.buffs.capBoost = 5;
     state.resources.food = 500;
     state.visitors.push(generateVisitor(state, state.nextEntityId++, fixedRng(0.5)));
@@ -392,16 +392,17 @@ describe('core game engine rules', () => {
     expect(recruitVisitor(state, state.visitors[0].id).ok).toBe(true);
     autoSelectBestParty(state);
 
+    expect(getTotalWorkers(state)).toBe(8);
     syncTownSimAgents(sim, state);
-    const kinds = new Set(sim.agents.map((a) => a.kind));
-    expect(kinds.has('woodcutter')).toBe(true);
-    expect(kinds.has('farmer')).toBe(true);
-    expect(kinds.has('miner')).toBe(true);
-    expect(kinds.has('innkeeper')).toBe(true);
-    expect(kinds.has('blacksmith')).toBe(true);
-    expect(kinds.has('receptionist')).toBe(true);
-    expect(kinds.has('alchemist')).toBe(true);
-    expect(kinds.has('adventurer')).toBe(true);
+    const countKind = (kind: string) => sim.agents.filter((a) => a.kind === kind).length;
+    expect(countKind('woodcutter')).toBe(1);
+    expect(countKind('farmer')).toBe(1);
+    expect(countKind('miner')).toBe(1);
+    expect(countKind('innkeeper')).toBe(1);
+    expect(countKind('blacksmith')).toBe(2);
+    expect(countKind('receptionist')).toBe(1);
+    expect(countKind('alchemist')).toBe(1);
+    expect(countKind('adventurer')).toBeGreaterThanOrEqual(2);
 
     // Step simulation and verify valid bounds
     for (let i = 0; i < 60; i++) {

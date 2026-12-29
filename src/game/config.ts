@@ -81,7 +81,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
     name: '木こりの小屋',
     category: 'production',
     workerTitle: '木こり',
-    description: '木こりが1人増え、自動伐採が早くなる（Lv1: 10秒に1回、タップ量は不変）。',
+    description: '木こりが1人やってきて自動伐採を開始。強化するほど伐採効率が上がる（Lv1: 10秒に1回、タップ量は不変）。',
     sprite: 'sprites/cabin.png',
     scoreWeight: 1,
     baseCost: { wood: 10 },

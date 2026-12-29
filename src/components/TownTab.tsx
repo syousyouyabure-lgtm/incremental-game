@@ -5,7 +5,7 @@ import {
   FACILITY_ORDER,
   RESOURCE_META,
 } from '../game/config.ts';
-import { formatNumber } from '../game/format.ts';
+import { formatNumber, formatRate } from '../game/format.ts';
 import {
   canAfford,
   getArmorMultiplier,
@@ -15,8 +15,8 @@ import {
   getFacilityCost,
   getMaxAffordableCount,
   getPartyCapacity,
+  getProductionRates,
   getRemainingFacilityLevels,
-  getTotalWorkers,
   getTownScore,
   getWeaponMultiplier,
 } from '../game/formulas.ts';
@@ -39,18 +39,26 @@ function getFacilityEffectLabel(id: FacilityId, state: GameState): string {
   const lv = state.facilities[id];
   switch (id) {
     case 'cabin': {
-      if (lv <= 0) return '建設で木こり+1人（10秒ごとに自動伐採を開始！）';
+      if (lv <= 0) return '建設で木こり1人が登場（10秒ごとに自動伐採を開始！）';
       const interval = getAutoChopIntervalSec(state);
       const yieldAmt = getAutoChopYield(state);
       if (interval >= 1) {
-        return `木こり ${lv}人・${interval.toFixed(1).replace(/\.0$/, '')}秒ごとに自動伐採 (+${formatNumber(yieldAmt)})`;
+        return `木こり稼働中・${interval.toFixed(1).replace(/\.0$/, '')}秒ごとに自動伐採 (+${formatNumber(yieldAmt)})`;
       }
-      return `木こり ${lv}人・毎秒 ${(1 / interval).toFixed(1)}回 自動伐採 (+${formatNumber(yieldAmt)})`;
+      return `木こり稼働中・毎秒 ${(1 / interval).toFixed(1)}回 自動伐採 (+${formatNumber(yieldAmt)})`;
     }
-    case 'farm':
-      return lv > 0 ? `農夫 ${lv}人が食料を栽培中` : '食料の自動生産を開始';
-    case 'mine':
-      return lv > 0 ? `鉱夫 ${lv}人が採掘中` : '石材・鉄鉱石の生産＆冒険者解放';
+    case 'farm': {
+      const rates = getProductionRates(state);
+      return lv > 0
+        ? `農夫が食料を栽培中（+${formatRate(rates.food)}）`
+        : '建設で農夫1人が登場・食料の自動生産を開始';
+    }
+    case 'mine': {
+      const rates = getProductionRates(state);
+      return lv > 0
+        ? `鉱夫が採掘中（石+${formatRate(rates.stone)} / 鉄+${formatRate(rates.iron)}）`
+        : '建設で鉱夫1人が登場・石材と鉄鉱石を採掘';
+    }
     case 'inn':
       return lv > 0 ? `滞在枠 ${5 + lv * 2}人` : '冒険者の来訪がスタート！';
     case 'weaponShop':
@@ -79,7 +87,6 @@ export function TownTab({
 }: TownTabProps) {
   const [activeCategory, setActiveCategory] = useState<FacilityCategory>('production');
   const score = getTownScore(state);
-  const workers = getTotalWorkers(state);
   const visibleFacilities = FACILITY_ORDER.filter((id) => state.unlocked.facilities[id]);
   const categoryFacilities = visibleFacilities.filter(
     (id) => FACILITIES[id].category === activeCategory,
@@ -90,7 +97,6 @@ export function TownTab({
       <div className="summary-strip">
         <div className="summary-stats">
           <span>街発展度: {score}</span>
-          <span>住民: {workers}人</span>
         </div>
       </div>
 

@@ -557,44 +557,39 @@ function getAgentSpecs(state: GameState): AgentSpec[] {
   const f = state.facilities;
   const specs: AgentSpec[] = [];
 
-  // Player is the first woodcutter; NPC woodcutters arrive starting at cabin Lv.1 (up to 3 shown).
-  const woodcutterCount = Math.min(3, f.cabin);
-  for (let i = 0; i < woodcutterCount; i++) {
-    const treeSpot =
-      i === 0 ? { x: 6, y: 7 } : i === 1 ? { x: 6, y: 8 } : { x: 7, y: 8 };
+  // Each built facility brings 1 resident worker; upgrades increase their efficiency.
+  if (f.cabin > 0) {
     specs.push({
-      id: `woodcutter_${i}`,
+      id: 'woodcutter_0',
       kind: 'woodcutter',
       sprite: 'sprites/woodcutter.png',
       home: TOWN_BUILDING_MAP.cabin.door,
-      workSpot: treeSpot,
-      speed: 1.35 + (i % 2) * 0.15,
+      workSpot: { x: 6, y: 7 },
+      speed: 1.35,
       inDungeon: false,
     });
   }
 
-  const farmerCount = Math.min(3, f.farm);
-  for (let i = 0; i < farmerCount; i++) {
+  if (f.farm > 0) {
     specs.push({
-      id: `farmer_${i}`,
+      id: 'farmer_0',
       kind: 'farmer',
       sprite: 'sprites/farmer.png',
-      home: i === 0 ? TOWN_BUILDING_MAP.farm.door : { x: 6, y: 9 },
+      home: TOWN_BUILDING_MAP.farm.door,
       workSpot: TOWN_BUILDING_MAP.farm.door,
-      speed: 1.2 + (i % 2) * 0.12,
+      speed: 1.2,
       inDungeon: false,
     });
   }
 
-  const minerCount = Math.min(3, f.mine);
-  for (let i = 0; i < minerCount; i++) {
+  if (f.mine > 0) {
     specs.push({
-      id: `miner_${i}`,
+      id: 'miner_0',
       kind: 'miner',
       sprite: 'sprites/miner.png',
-      home: i === 0 ? TOWN_BUILDING_MAP.mine.door : { x: 4, y: 5 },
+      home: TOWN_BUILDING_MAP.mine.door,
       workSpot: TOWN_BUILDING_MAP.mine.door,
-      speed: 1.25 + (i % 2) * 0.1,
+      speed: 1.25,
       inDungeon: false,
     });
   }
@@ -646,10 +641,9 @@ function getAgentSpecs(state: GameState): AgentSpec[] {
     });
   }
 
-  const alchemistCount = Math.min(2, f.arcaneLab);
-  for (let i = 0; i < alchemistCount; i++) {
+  if (f.arcaneLab > 0) {
     specs.push({
-      id: `alchemist_${i}`,
+      id: 'alchemist_0',
       kind: 'alchemist',
       sprite: 'sprites/alchemist.png',
       home: TOWN_BUILDING_MAP.arcaneLab.door,

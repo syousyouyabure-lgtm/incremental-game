@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { JOBS, JOB_ORDER } from '../game/config.ts';
 import { formatNumber } from '../game/format.ts';
-import {
-  getAutoChopIntervalSec,
-  getTotalWorkers,
-  getTownScore,
-} from '../game/formulas.ts';
+import { getTownScore } from '../game/formulas.ts';
 import {
   GRID_SIZE,
   TILE_H,
@@ -577,13 +573,6 @@ export function TownScene({ state, onChop, hasOverlay }: TownSceneProps) {
   };
 
   const score = getTownScore(state);
-  const workers = getTotalWorkers(state);
-  const interval = getAutoChopIntervalSec(state);
-  const showAutoChop = state.facilities.cabin >= 1 && Number.isFinite(interval);
-  const autoProgress = showAutoChop
-    ? Math.max(0, Math.min(100, (state.autoChopTimer / interval) * 100))
-    : 0;
-  const remainingSec = showAutoChop ? Math.max(0, interval - state.autoChopTimer) : 0;
 
   return (
     <div className="town-canvas-wrap" ref={containerRef} id="town-scene">
@@ -598,23 +587,7 @@ export function TownScene({ state, onChop, hasOverlay }: TownSceneProps) {
       />
 
       <div className="town-hud-overlay">
-        <div className="town-stat-pill">
-          発展度 {score} ・ 住民 {workers}人
-        </div>
-        {showAutoChop && (
-          <div className="town-autochop-chip" id="autochop-pill">
-            <span>
-              {interval >= 1
-                ? `自動伐採 ${remainingSec.toFixed(1)}秒`
-                : `自動伐採 ${(1 / interval).toFixed(1)}/秒`}
-            </span>
-            {interval >= 1 && (
-              <div className="autochop-track">
-                <div className="autochop-fill" style={{ width: `${autoProgress}%` }} />
-              </div>
-            )}
-          </div>
-        )}
+        <div className="town-stat-pill">発展度 {score}</div>
       </div>
 
       <div className="town-zoom-controls">

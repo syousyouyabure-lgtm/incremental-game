@@ -31,10 +31,12 @@ export function getTownScore(state: GameState): number {
 }
 
 export function getTotalWorkers(state: GameState): number {
-  // Player is the first woodcutter; NPC residents start at 0 and arrive as facilities are built.
+  // Each built facility (Lv >= 1) brings 1 resident worker; further upgrades improve their efficiency.
   let workers = 0;
   for (const id of FACILITY_ORDER) {
-    workers += state.facilities[id];
+    if (state.facilities[id] > 0) {
+      workers += 1;
+    }
   }
   return workers;
 }
