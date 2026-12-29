@@ -22,14 +22,16 @@ import {
   getChopAmount,
   getExpeditionFoodCost,
   getFacilityCost,
+  getLevelStatScale,
   getOfflineCapMinutes,
   getPartyCapacity,
   getProductionRates,
   getResourceCaps,
   getTotalWorkers,
   getTownScore,
-  getVisitorBaseScale,
+  getVisitorLevelRange,
   getWeaponMultiplier,
+  rollVisitorLevel,
 } from '../formulas.ts';
 import { formatNumber, formatRate } from '../format.ts';
 import { exportSaveString, importSaveString, mergeSaveWithDefaults } from '../storage.ts';
@@ -152,10 +154,28 @@ describe('core game engine rules', () => {
     expect(getOfflineCapMinutes(state)).toBe(60);
   });
 
-  it('scales newcomer base stats with town score and multiplies shop bonuses globally', () => {
+  it('rolls weighted arrival levels from town score, lifts ranges with buffs, and multiplies shop bonuses globally', () => {
     const state = createInitialState(1000);
     state.facilities.inn = 1;
+    const earlyRange = getVisitorLevelRange(state);
+    expect(earlyRange).toEqual({ min: 1, max: 5 });
     const earlyVisitor = generateVisitor(state, 1, fixedRng(0.5));
+    expect(earlyVisitor.level).toBeGreaterThanOrEqual(earlyRange.min);
+    expect(earlyVisitor.level).toBeLessThanOrEqual(earlyRange.max);
+
+    // Weighted rarity: higher levels must occur strictly less often than lower levels
+    expect(rollVisitorLevel(1, 5, fixedRng(0.01))).toBe(1);
+    expect(rollVisitorLevel(1, 5, fixedRng(0.99))).toBe(5);
+    const counts = new Map<number, number>();
+    for (let i = 0; i < 1000; i++) {
+      const lv = rollVisitorLevel(1, 5, fixedRng(i / 1000));
+      counts.set(lv, (counts.get(lv) ?? 0) + 1);
+    }
+    expect(counts.get(1)!).toBeGreaterThan(counts.get(2)!);
+    expect(counts.get(2)!).toBeGreaterThan(counts.get(3)!);
+    expect(counts.get(3)!).toBeGreaterThan(counts.get(4)!);
+    expect(counts.get(4)!).toBeGreaterThan(counts.get(5)!);
+    expect(counts.get(5)!).toBeGreaterThan(0);
 
     // Grow town significantly (grounded Town Score ~39)
     state.facilities.cabin = 5;
@@ -164,12 +184,25 @@ describe('core game engine rules', () => {
     state.facilities.weaponShop = 3;
     state.facilities.armorShop = 3;
     expect(getTownScore(state)).toBeGreaterThan(earlyVisitor.arrivedTownScore);
-    // Grounded visitor scaling (no explosive early multiplier)
-    expect(getVisitorBaseScale(state)).toBeLessThan(6);
+    const lateRange = getVisitorLevelRange(state);
+    expect(lateRange.min).toBeGreaterThan(earlyRange.min);
+    expect(lateRange.max).toBeGreaterThan(earlyRange.max);
 
     const lateVisitor = generateVisitor(state, 2, fixedRng(0.5));
+    expect(lateVisitor.level).toBeGreaterThan(earlyVisitor.level);
+    expect(getLevelStatScale(lateVisitor.level)).toBeLessThan(6);
     expect(lateVisitor.baseStats.hp).toBeGreaterThan(earlyVisitor.baseStats.hp);
     expect(lateVisitor.baseStats.atk).toBeGreaterThan(earlyVisitor.baseStats.atk);
+
+    // eliteVisitor & grandEmpire buffs raise arrival level range
+    state.buffs.eliteVisitor = 2;
+    const eliteRange = getVisitorLevelRange(state);
+    expect(eliteRange.min).toBeGreaterThan(lateRange.min);
+    expect(eliteRange.max).toBeGreaterThan(lateRange.max);
+    state.buffs.grandEmpire = 1;
+    const grandRange = getVisitorLevelRange(state);
+    expect(grandRange.min).toBeGreaterThan(eliteRange.min);
+    expect(grandRange.max).toBeGreaterThan(eliteRange.max);
 
     // Shop multipliers scale at +10%/Lv and apply globally
     const wMult = getWeaponMultiplier(state);
@@ -355,11 +388,12 @@ describe('core game engine rules', () => {
     expect(formatRate(0.1)).toBe('0.1/s');
   });
 
-  it('rejects old save versions so incompatible v1/v2/v3 saves reset cleanly', () => {
+  it('rejects old save versions so incompatible v1/v2/v3/v4 saves reset cleanly', () => {
     const state = createInitialState(1000);
     expect(mergeSaveWithDefaults({ ...state, version: 1 })).toBeNull();
     expect(mergeSaveWithDefaults({ ...state, version: 2 })).toBeNull();
     expect(mergeSaveWithDefaults({ ...state, version: 3 })).toBeNull();
+    expect(mergeSaveWithDefaults({ ...state, version: 4 })).toBeNull();
   });
 
   it('projects isometric coords round-trip, spawns townsfolk, sends party to dungeon, and walks safely', () => {
@@ -506,7 +540,7 @@ describe('core game engine rules', () => {
         id: 'u1',
         name: 'アルト',
         job: 'warrior',
-        grade: 'B',
+        level: 3,
         trait: { id: 'plain', label: '堅実', description: '', mult: {} },
         arrivedTownScore: 1,
         baseStats: { hp: 140, atk: 8, def: 8, spd: 1.4 },
@@ -516,7 +550,7 @@ describe('core game engine rules', () => {
         id: 'u2',
         name: 'リナ',
         job: 'rogue',
-        grade: 'B',
+        level: 3,
         trait: { id: 'plain', label: '堅実', description: '', mult: {} },
         arrivedTownScore: 1,
         baseStats: { hp: 100, atk: 7, def: 5, spd: 1.25 },
@@ -646,7 +680,7 @@ describe('core game engine rules', () => {
       id: 'hero',
       name: 'アルト',
       job: 'swordsman',
-      grade: 'A',
+      level: 5,
       trait: { id: 'bold', label: '剛腕', description: 'ATK+14%', mult: { atk: 1.14 } },
       arrivedTownScore: 5,
       baseStats: { hp: 200, atk: 120, def: 30, spd: 1.5 },

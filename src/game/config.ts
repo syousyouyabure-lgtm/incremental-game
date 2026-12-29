@@ -12,7 +12,7 @@ import type {
   ResourceId,
 } from './types.ts';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SAVE_KEY = 'lumber_labyrinth_save_v1';
 
 export const OFFLINE_CAP_MINUTES = [0, 15, 30, 60, 120, 240, 480, 720];
@@ -392,11 +392,11 @@ export const BUFFS: Record<BuffId, BuffDef> = {
     id: 'eliteVisitor',
     name: '名声の灯',
     category: 'adventurer',
-    description: 'やってくる冒険者のランダム能力幅を上方修正。',
+    description: '来訪する冒険者のレベル帯を引き上げる（下限+1・上限+2ずつ上昇）。',
     maxLevel: 15,
     baseCost: 50,
     costGrowth: 3.0,
-    effectLabel: (lv) => `個体値 +${lv * 3}%〜+${lv * 5}%`,
+    effectLabel: (lv) => `来訪Lv帯 +${lv}〜+${lv * 2}`,
   },
   treasureMult: {
     id: 'treasureMult',
@@ -462,11 +462,11 @@ export const BUFFS: Record<BuffId, BuffDef> = {
     id: 'grandEmpire',
     name: '栄光の建国憲章',
     category: 'town',
-    description: '来訪する冒険者の基礎ステータスを引き上げる上位秘宝。',
+    description: '来訪する冒険者のレベル帯を丸ごと引き上げる上位秘宝。',
     maxLevel: 15,
     baseCost: 350,
     costGrowth: 4.2,
-    effectLabel: (lv) => `来訪基礎 ×${Math.pow(1.25, lv).toFixed(2)}`,
+    effectLabel: (lv) => `来訪Lv ×${Math.pow(1.25, lv).toFixed(2)}`,
   },
   mythicAura: {
     id: 'mythicAura',

@@ -928,20 +928,16 @@ textarea {
   font-size: 14px;
 }
 
-.grade-badge {
+.adv-lv-badge {
   font-family: var(--font-pixel);
   font-size: 11px;
-  padding: 0 5px;
+  padding: 1px 6px;
   border-radius: 3px;
-  border: 1px solid var(--border);
+  background: #ffe39a;
+  color: #462606;
+  border: 1.5px solid var(--border);
   font-weight: 700;
 }
-
-.grade-C { background: #dcd7ce; color: #3d352d; }
-.grade-B { background: #cde5ff; color: #1f4f80; }
-.grade-A { background: #d6f5cc; color: #26601e; }
-.grade-S { background: #ffe4a3; color: #7a4b00; }
-.grade-star { background: #ffb86c; color: #6e1d00; }
 
 .adv-sub {
   font-size: 11px;

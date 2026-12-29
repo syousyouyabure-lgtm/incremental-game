@@ -97,7 +97,7 @@ export function AdventurerTab({
       <div className="pixel-card" style={{ padding: '6px 10px' }}>
         <div style={{ fontSize: '11px', color: 'var(--ink-soft)', display: 'flex', justifyContent: 'space-between' }}>
           <span>次の来訪まで {Math.ceil(Math.max(0, state.visitorTimer))}秒</span>
-          <span>街が発展するほど強い新人が来訪！</span>
+          <span>街が発展するほど高レベルの冒険者が来訪！</span>
         </div>
         <div className="visitor-timer-bar">
           <div className="visitor-timer-fill" style={{ width: `${timerPct}%` }} />
@@ -119,7 +119,7 @@ export function AdventurerTab({
                 <div className="adv-info">
                   <div className="adv-head">
                     <span className="adv-name">{v.name}</span>
-                    <span className={`grade-badge grade-${v.grade === '★' ? 'star' : v.grade}`}>{v.grade}</span>
+                    <span className="adv-lv-badge">Lv.{v.level}</span>
                     <span className="lv-pill">{job.name}</span>
                   </div>
                   <div className="adv-sub">
@@ -194,7 +194,7 @@ export function AdventurerTab({
                   <div className="adv-info">
                     <div className="adv-head">
                       <span className="adv-name">{adv.name}</span>
-                      <span className={`grade-badge grade-${adv.grade === '★' ? 'star' : adv.grade}`}>{adv.grade}</span>
+                      <span className="adv-lv-badge">Lv.{adv.level}</span>
                       <span className="lv-pill">{job.name}</span>
                       {inParty && (
                         <span className="lv-pill" style={{ background: '#357428' }}>
@@ -263,7 +263,7 @@ export function AdventurerTab({
                   }}
                 >
                   <span>
-                    {adv.name}（{JOBS[adv.job].name}）
+                    {adv.name}（Lv.{adv.level} {JOBS[adv.job].name}）
                   </span>
                   <span>戦力 {formatNumber(getAdventurerEffectivePower(adv, state))}</span>
                 </button>

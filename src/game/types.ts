@@ -14,8 +14,6 @@ export type FacilityCategory = 'production' | 'combat';
 
 export type AdventurerJob = 'warrior' | 'swordsman' | 'cleric' | 'rogue' | 'mage';
 
-export type AdventurerGrade = 'C' | 'B' | 'A' | 'S' | '★';
-
 export type TabId = 'town' | 'adventurers' | 'dungeon' | 'treasure';
 
 export type BuyMode = '1' | '5' | 'max';
@@ -61,7 +59,7 @@ export interface Adventurer {
   id: string;
   name: string;
   job: AdventurerJob;
-  grade: AdventurerGrade;
+  level: number;
   trait: AdventurerTrait;
   arrivedTownScore: number;
   baseStats: StatBlock;

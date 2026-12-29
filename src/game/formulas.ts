@@ -10,7 +10,6 @@ import {
 } from './config.ts';
 import type {
   Adventurer,
-  AdventurerGrade,
   AdventurerJob,
   BuffId,
   FacilityId,
@@ -234,18 +233,42 @@ export function getAdventurerEffectivePower(adv: Adventurer, state: GameState): 
   return Math.round(s.hp * 0.45 + s.atk * 4.2 + s.def * 2.5 + s.spd * 12);
 }
 
-export function getVisitorBaseScale(state: GameState): number {
+export function getVisitorLevelRange(state: GameState): { min: number; max: number } {
   const score = getTownScore(state);
-  const grand = Math.pow(1.25, state.buffs.grandEmpire);
-  return (1 + 0.055 * score + (Math.pow(1.019, score) - 1) * 0.5) * grand;
+  const elite = state.buffs.eliteVisitor;
+  const grandMult = Math.pow(1.25, state.buffs.grandEmpire);
+  const rawMin = Math.max(1, Math.floor(score / 4) - 1);
+  const span = Math.min(8, 4 + Math.floor(score / 25)) + elite;
+  const min = Math.max(1, Math.round((rawMin + elite) * grandMult));
+  const max = Math.max(min + 1, Math.round((rawMin + elite + span) * grandMult));
+  return { min, max };
 }
 
-function gradeFromAvgRoll(avg: number): AdventurerGrade {
-  if (avg >= 1.28) return '★';
-  if (avg >= 1.15) return 'S';
-  if (avg >= 1.05) return 'A';
-  if (avg >= 0.94) return 'B';
-  return 'C';
+export function rollVisitorLevel(
+  min: number,
+  max: number,
+  rng: RngFn = Math.random,
+): number {
+  const span = Math.max(0, max - min);
+  if (span === 0) return min;
+  const weights: number[] = [];
+  let totalWeight = 0;
+  for (let i = 0; i <= span; i++) {
+    const w = Math.pow(0.55, i);
+    weights.push(w);
+    totalWeight += w;
+  }
+  let roll = Math.min(0.999999999, Math.max(0, rng())) * totalWeight;
+  for (let i = 0; i <= span; i++) {
+    roll -= weights[i];
+    if (roll <= 0) return min + i;
+  }
+  return max;
+}
+
+export function getLevelStatScale(level: number): number {
+  const n = Math.max(0, level - 1);
+  return 1 + 0.24 * n + (Math.pow(1.07, n) - 1) * 0.45;
 }
 
 export function generateVisitor(
@@ -254,7 +277,9 @@ export function generateVisitor(
   rng: RngFn = Math.random,
 ): Adventurer {
   const score = getTownScore(state);
-  const scale = getVisitorBaseScale(state);
+  const { min, max } = getVisitorLevelRange(state);
+  const level = rollVisitorLevel(min, max, rng);
+  const scale = getLevelStatScale(level);
   const pick = <T,>(arr: T[]): T =>
     arr[Math.min(arr.length - 1, Math.max(0, Math.floor(rng() * arr.length)))];
   const job: AdventurerJob = pick(JOB_ORDER);
@@ -262,14 +287,11 @@ export function generateVisitor(
   const name = pick(ADVENTURER_NAMES);
   const trait = pick(ADVENTURER_TRAITS);
 
-  const minRoll = 0.8 + state.buffs.eliteVisitor * 0.03;
-  const maxRoll = 1.26 + state.buffs.eliteVisitor * 0.05;
-  const roll = () => minRoll + rng() * (maxRoll - minRoll);
-
-  const rHp = roll();
-  const rAtk = roll();
-  const rDef = roll();
-  const rSpd = 0.88 + rng() * 0.28 + state.buffs.eliteVisitor * 0.02;
+  const rollStat = () => 0.9 + rng() * 0.22;
+  const rHp = rollStat();
+  const rAtk = rollStat();
+  const rDef = rollStat();
+  const rSpd = 0.92 + rng() * 0.18;
 
   const baseStats: StatBlock = {
     hp: Math.max(10, Math.round(jobDef.baseStats.hp * scale * rHp * (trait.mult.hp ?? 1))),
@@ -278,7 +300,6 @@ export function generateVisitor(
     spd: Number((jobDef.baseStats.spd * rSpd * (trait.mult.spd ?? 1)).toFixed(2)),
   };
 
-  const avg = (rHp + rAtk + rDef) / 3;
   const powerScore = Math.round(
     baseStats.hp * 0.45 + baseStats.atk * 4.2 + baseStats.def * 2.5 + baseStats.spd * 12,
   );
@@ -287,7 +308,7 @@ export function generateVisitor(
     id: `adv_${idNumber}`,
     name,
     job,
-    grade: gradeFromAvgRoll(avg),
+    level,
     trait,
     arrivedTownScore: score,
     baseStats,
