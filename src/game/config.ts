@@ -30,7 +30,7 @@ export function getOfflineCapMinutesForLevel(lv: number): number {
 
 export const FACILITY_CATEGORIES: { id: FacilityCategory; label: string }[] = [
   { id: 'production', label: '生産' },
-  { id: 'adventurer', label: '冒険者' },
+  { id: 'combat', label: '戦闘' },
 ];
 
 export const RESOURCE_META: Record<
@@ -112,18 +112,18 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   inn: {
     id: 'inn',
     name: '宿屋',
-    category: 'adventurer',
+    category: 'combat',
     workerTitle: '亭主',
     description: '冒険者が来訪する。滞在枠が増え来訪も早まる。',
     sprite: '/sprites/inn.png',
     scoreWeight: 3,
-    baseCost: { wood: 110, food: 50, stone: 20 },
+    baseCost: { wood: 75, food: 30, stone: 10 },
     costGrowth: 1.4,
   },
   weaponShop: {
     id: 'weaponShop',
     name: '武器屋',
-    category: 'adventurer',
+    category: 'combat',
     workerTitle: '鍛冶師',
     description: '全冒険者の攻撃力(ATK)に共通倍率を上乗せする。',
     sprite: '/sprites/weapon_shop.png',
@@ -134,7 +134,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   armorShop: {
     id: 'armorShop',
     name: '防具屋',
-    category: 'adventurer',
+    category: 'combat',
     workerTitle: '防具職人',
     description: '全冒険者のHPと防御力(DEF)に共通倍率を上乗せする。',
     sprite: '/sprites/armor_shop.png',
@@ -145,16 +145,16 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   guild: {
     id: 'guild',
     name: '冒険者ギルド',
-    category: 'adventurer',
+    category: 'combat',
     workerTitle: '受付嬢',
     description: 'Lv1で無限迷宮を解放。Lv2〜4でパーティ最大人数を2→5人へ拡張（全4段階）。',
     sprite: '/sprites/guild.png',
     scoreWeight: 4,
-    baseCost: { wood: 90, food: 40, stone: 15 },
+    baseCost: { wood: 95, food: 40, stone: 18 },
     costGrowth: 1,
     maxLevel: 4,
     levelCosts: [
-      { wood: 90, food: 40, stone: 15 },
+      { wood: 95, food: 40, stone: 18 },
       { wood: 300, food: 150, stone: 100, iron: 45 },
       { wood: 800, food: 450, stone: 300, iron: 150, crystal: 8 },
       { wood: 2000, food: 1200, stone: 800, iron: 400, crystal: 35 },

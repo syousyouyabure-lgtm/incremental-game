@@ -5,7 +5,7 @@ import {
   getProductionRates,
   getResourceCaps,
 } from '../game/formulas.ts';
-import type { GameState, ResourceId } from '../game/types.ts';
+import type { GameState } from '../game/types.ts';
 
 interface TopHudProps {
   state: GameState;
@@ -25,16 +25,6 @@ export function TopHud({
   const rates = getProductionRates(state);
   const caps = getResourceCaps(state);
   const offlineMins = getOfflineCapMinutes(state);
-
-  const visibleResources: ResourceId[] = RESOURCE_ORDER.filter(
-    (id) => state.unlocked.resources[id],
-  );
-  const gridClass =
-    visibleResources.length === 1
-      ? 'resource-grid count-1'
-      : visibleResources.length === 2
-        ? 'resource-grid count-2'
-        : 'resource-grid';
 
   const d = state.dungeon;
   const totalHp = d.units.reduce((acc, u) => acc + Math.max(0, u.hp), 0);
@@ -70,8 +60,19 @@ export function TopHud({
         </div>
       </div>
 
-      <div className={gridClass}>
-        {visibleResources.map((id) => {
+      <div className="resource-grid">
+        {RESOURCE_ORDER.map((id) => {
+          if (!state.unlocked.resources[id]) {
+            return (
+              <div className="res-chip locked" key={id} id={`res-chip-${id}`} aria-label="未解放の素材">
+                <span className="res-chip-mystery" aria-hidden="true">?</span>
+                <div className="res-chip-body">
+                  <span className="res-chip-val">???</span>
+                  <span className="res-chip-sub">未解放</span>
+                </div>
+              </div>
+            );
+          }
           const meta = RESOURCE_META[id];
           const val = state.resources[id];
           const cap = caps[id];

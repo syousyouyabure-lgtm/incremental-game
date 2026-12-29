@@ -46,10 +46,18 @@ export function AdventurerTab({
     ? Math.max(0, Math.min(100, ((interval - state.visitorTimer) / interval) * 100))
     : 0;
 
+  if (!state.unlocked.tabs.adventurers) {
+    return (
+      <div className="empty-note">
+        街タブの「生産」から「採掘場」を建設すると、宿屋などの戦闘系施設が解放されます。
+      </div>
+    );
+  }
+
   if (state.facilities.inn <= 0) {
     return (
       <div className="empty-note">
-        街タブで「宿屋」を建設すると、街発展度に応じた個性ゆたかな冒険者たちがやってきます。
+        街タブの「戦闘」から「宿屋」を建設すると、街発展度に応じた個性ゆたかな冒険者たちがやってきます。
       </div>
     );
   }

@@ -223,8 +223,13 @@ describe('core game engine rules', () => {
   });
 
   it('caps guild at 4 tiers for party expansion, escalates floorRecovery, and supports auto-dispatch', () => {
+    const innLv1 = getFacilityCost('inn', 0);
     const guildLv1 = getFacilityCost('guild', 0);
     const weaponLv1 = getFacilityCost('weaponShop', 0);
+    expect(innLv1.iron).toBeUndefined();
+    expect(innLv1.wood ?? 0).toBeLessThan(guildLv1.wood ?? 0);
+    expect(innLv1.food ?? 0).toBeLessThan(guildLv1.food ?? 0);
+    expect(innLv1.stone ?? 0).toBeLessThan(guildLv1.stone ?? 0);
     expect(guildLv1.iron).toBeUndefined();
     expect(guildLv1.wood ?? 0).toBeLessThan(weaponLv1.wood ?? 0);
     expect(guildLv1.stone ?? 0).toBeLessThan(weaponLv1.stone ?? 0);

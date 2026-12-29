@@ -86,16 +86,8 @@ export function TownTab({
   const score = getTownScore(state);
   const workers = getTotalWorkers(state);
   const visibleFacilities = FACILITY_ORDER.filter((id) => state.unlocked.facilities[id]);
-  const unlockedCategories = FACILITY_CATEGORIES.filter((cat) =>
-    visibleFacilities.some((id) => FACILITIES[id].category === cat.id),
-  );
-  const currentCategory: FacilityCategory = unlockedCategories.some(
-    (cat) => cat.id === activeCategory,
-  )
-    ? activeCategory
-    : (unlockedCategories[0]?.id ?? 'production');
   const categoryFacilities = visibleFacilities.filter(
-    (id) => FACILITIES[id].category === currentCategory,
+    (id) => FACILITIES[id].category === activeCategory,
   );
 
   return (
@@ -116,54 +108,58 @@ export function TownTab({
 
       <div className="section-heading">
         <h2 className="section-heading-title">施設の建設・強化</h2>
-        {state.unlocked.buyModes && (
-          <div className="buy-mode-group" role="group" aria-label="施設の一括強化切替">
-            <span className="buy-mode-label">一括</span>
-            {(['1', '5', 'max'] as BuyMode[]).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                id={`buymode-${mode}`}
-                className={`buy-mode-btn${buyMode === mode ? ' active' : ''}`}
-                onClick={() => onChangeBuyMode(mode)}
-              >
-                {mode === 'max' ? 'MAX' : `×${mode}`}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="buy-mode-group" role="group" aria-label="施設の一括強化切替">
+          <span className="buy-mode-label">一括</span>
+          {(['1', '5', 'max'] as BuyMode[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              id={`buymode-${mode}`}
+              className={`buy-mode-btn${buyMode === mode ? ' active' : ''}`}
+              onClick={() => onChangeBuyMode(mode)}
+            >
+              {mode === 'max' ? 'MAX' : `×${mode}`}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {unlockedCategories.length >= 2 && (
-        <div className="facility-cat-tabs" role="tablist" aria-label="施設カテゴリ">
-          {unlockedCategories.map((cat) => {
-            const affordableCount = visibleFacilities.filter(
-              (id) =>
-                FACILITIES[id].category === cat.id &&
-                getRemainingFacilityLevels(id, state.facilities[id]) > 0 &&
-                canAfford(state.resources, getFacilityCost(id, state.facilities[id])),
-            ).length;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                role="tab"
-                aria-selected={currentCategory === cat.id}
-                id={`facility-cat-${cat.id}`}
-                className={`facility-cat-btn${currentCategory === cat.id ? ' active' : ''}`}
-                onClick={() => setActiveCategory(cat.id)}
-              >
-                <span>{cat.label}</span>
-                {affordableCount > 0 && (
-                  <span className="facility-cat-badge">{affordableCount}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div className="facility-cat-tabs" role="tablist" aria-label="施設カテゴリ">
+        {FACILITY_CATEGORIES.map((cat) => {
+          const catFacilities = visibleFacilities.filter(
+            (id) => FACILITIES[id].category === cat.id,
+          );
+          const locked = catFacilities.length === 0;
+          const affordableCount = catFacilities.filter(
+            (id) =>
+              getRemainingFacilityLevels(id, state.facilities[id]) > 0 &&
+              canAfford(state.resources, getFacilityCost(id, state.facilities[id])),
+          ).length;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === cat.id}
+              id={`facility-cat-${cat.id}`}
+              className={`facility-cat-btn${activeCategory === cat.id ? ' active' : ''}${locked ? ' locked' : ''}`}
+              onClick={() => setActiveCategory(cat.id)}
+            >
+              <span>{cat.label}</span>
+              {affordableCount > 0 && (
+                <span className="facility-cat-badge">{affordableCount}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
       <div className="card-list">
+        {categoryFacilities.length === 0 && (
+          <div className="empty-note">
+            「生産」タブで「採掘場」を建設すると、宿屋・冒険者ギルド・武器屋・防具屋が解放されます。
+          </div>
+        )}
         {categoryFacilities.map((id) => {
           const def = FACILITIES[id];
           const lv = state.facilities[id];

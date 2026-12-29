@@ -10,7 +10,7 @@ export type FacilityId =
   | 'guild'
   | 'arcaneLab';
 
-export type FacilityCategory = 'production' | 'adventurer';
+export type FacilityCategory = 'production' | 'combat';
 
 export type AdventurerJob = 'warrior' | 'swordsman' | 'cleric' | 'rogue' | 'mage';
 

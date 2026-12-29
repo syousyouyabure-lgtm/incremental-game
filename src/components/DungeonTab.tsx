@@ -21,6 +21,14 @@ export function DungeonTab({
   onToggleAutoDispatch,
   onJumpToAdventurers,
 }: DungeonTabProps) {
+  if (state.facilities.guild <= 0) {
+    return (
+      <div className="empty-note">
+        街タブの「戦闘」から「冒険者ギルド」を建設すると、完全オートの無限迷宮に挑戦できるようになります。
+      </div>
+    );
+  }
+
   const d = state.dungeon;
   const floor = d.currentFloor;
   const room = floor ? floor.rooms[floor.currentRoomIndex] : null;

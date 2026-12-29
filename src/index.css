@@ -160,14 +160,6 @@ textarea {
   gap: 4px;
 }
 
-.resource-grid.count-1 {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.resource-grid.count-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .res-chip {
   background: #352113;
   border: 2px solid #725033;
@@ -205,6 +197,27 @@ textarea {
   font-size: 10px;
   color: #d6ba91;
   white-space: nowrap;
+}
+
+.res-chip.locked {
+  background: #2b1a0f;
+  border-color: #553b25;
+  opacity: 0.72;
+}
+
+.res-chip-mystery {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background: #1f120a;
+  border: 1px solid #6b4b30;
+  color: #a88964;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Mini dungeon status bar shown across tabs while exploring */
@@ -701,6 +714,14 @@ textarea {
   color: #ffe299;
   box-shadow: none;
   transform: translateY(1px);
+}
+
+.facility-cat-btn.locked {
+  opacity: 0.72;
+}
+
+.facility-cat-btn.locked.active {
+  opacity: 1;
 }
 
 .facility-cat-badge {
@@ -1225,6 +1246,14 @@ textarea {
   color: var(--ink);
   box-shadow: inset 0 2px 0 #ffffff;
   transform: translateY(-2px);
+}
+
+.nav-btn.locked {
+  opacity: 0.65;
+}
+
+.nav-btn.locked.active {
+  opacity: 1;
 }
 
 .nav-dot {

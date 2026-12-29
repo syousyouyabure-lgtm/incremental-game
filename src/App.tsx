@@ -295,7 +295,6 @@ export default function App() {
     notify('最初からやり直しました');
   };
 
-  const visibleTabsCount = Object.values(view.unlocked.tabs).filter(Boolean).length;
   const hasVisitorAlert = view.visitors.length > 0 && view.roster.length === 0;
   const hasTreasureAlert =
     view.unlocked.tabs.treasure &&
@@ -315,7 +314,7 @@ export default function App() {
         onOpenDungeon={() => setActiveTab('dungeon')}
       />
 
-      <main className={`main-content${visibleTabsCount <= 1 ? ' no-nav' : ''}`}>
+      <main className="main-content">
         {activeTab === 'town' && (
           <TownTab
             state={view}

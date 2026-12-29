@@ -22,21 +22,20 @@ export function BottomNav({
   hasVisitorAlert,
   hasTreasureAlert,
 }: BottomNavProps) {
-  const visibleTabs = TAB_ITEMS.filter((t) => state.unlocked.tabs[t.id]);
-  if (visibleTabs.length <= 1) return null;
-
   return (
     <nav className="bottom-nav" aria-label="メインナビゲーション">
-      {visibleTabs.map((item) => {
+      {TAB_ITEMS.map((item) => {
+        const locked = !state.unlocked.tabs[item.id];
         const showDot =
-          (item.id === 'adventurers' && hasVisitorAlert) ||
-          (item.id === 'treasure' && hasTreasureAlert);
+          !locked &&
+          ((item.id === 'adventurers' && hasVisitorAlert) ||
+            (item.id === 'treasure' && hasTreasureAlert));
         return (
           <button
             key={item.id}
             type="button"
             id={`tab-${item.id}`}
-            className={`nav-btn${activeTab === item.id ? ' active' : ''}`}
+            className={`nav-btn${activeTab === item.id ? ' active' : ''}${locked ? ' locked' : ''}`}
             onClick={() => onSelect(item.id)}
           >
             <img src={item.icon} alt="" className="pixel" />

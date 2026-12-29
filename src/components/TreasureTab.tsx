@@ -19,6 +19,14 @@ const FILTER_LABELS: { id: 'all' | BuffCategory; label: string }[] = [
 export function TreasureTab({ state, onBuyBuff }: TreasureTabProps) {
   const [filter, setFilter] = useState<'all' | BuffCategory>('all');
 
+  if (!state.unlocked.tabs.treasure) {
+    return (
+      <div className="empty-note">
+        無限迷宮で「宝物」を1つ以上持ち帰ると、恒常バフを解放できるようになります。
+      </div>
+    );
+  }
+
   const items = BUFF_ORDER.filter(
     (id) => filter === 'all' || BUFFS[id].category === filter,
   );
