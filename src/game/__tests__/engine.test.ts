@@ -27,6 +27,7 @@ import {
   getVisitorBaseScale,
   getWeaponMultiplier,
 } from '../formulas.ts';
+import { formatNumber, formatRate } from '../format.ts';
 import { exportSaveString, importSaveString } from '../storage.ts';
 
 function fixedRng(val = 0.5): () => number {
@@ -286,5 +287,15 @@ describe('core game engine rules', () => {
     expect(restored).not.toBeNull();
     expect(restored!.roster[0].trait).toBeDefined();
     expect(restored!.roster[0].trait.mult).toBeDefined();
+  });
+
+  it('formats values below 1000 as floored integers while keeping decimal rates', () => {
+    expect(formatNumber(0)).toBe('0');
+    expect(formatNumber(0.9)).toBe('0');
+    expect(formatNumber(-0.4)).toBe('0');
+    expect(formatNumber(9.6)).toBe('9');
+    expect(formatNumber(123.9)).toBe('123');
+    expect(formatNumber(1250)).toBe('1.25K');
+    expect(formatRate(0.1)).toBe('0.1/s');
   });
 });

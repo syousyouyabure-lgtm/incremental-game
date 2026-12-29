@@ -83,8 +83,13 @@ export function TownTab({
           <span>街発展度: {score}</span>
           <span>住民: {workers}人</span>
         </div>
+      </div>
+
+      <div className="section-heading">
+        <h2 className="section-heading-title">施設の建設・強化</h2>
         {state.unlocked.buyModes && (
-          <div className="buy-mode-group" role="group" aria-label="まとめ買い切替">
+          <div className="buy-mode-group" role="group" aria-label="施設の一括強化切替">
+            <span className="buy-mode-label">一括</span>
             {(['1', '5', 'max'] as BuyMode[]).map((mode) => (
               <button
                 key={mode}
@@ -99,10 +104,6 @@ export function TownTab({
           </div>
         )}
       </div>
-
-      <h2 className="section-heading">
-        <span>施設（建設・強化のみで街が発展）</span>
-      </h2>
 
       <div className="card-list">
         {visibleFacilities.map((id) => {

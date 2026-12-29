@@ -11,14 +11,13 @@ const SUFFIXES = [
 
 export function formatNumber(n: number): string {
   if (!Number.isFinite(n)) return '∞';
-  const sign = n < 0 ? '-' : '';
   const abs = Math.abs(n);
   if (abs < 1000) {
-    if (abs < 10 && abs !== Math.floor(abs)) {
-      return `${sign}${abs.toFixed(1).replace(/\.0$/, '')}`;
-    }
-    return `${sign}${Math.floor(abs)}`;
+    const floored = Math.floor(abs);
+    if (floored === 0) return '0';
+    return `${n < 0 ? '-' : ''}${floored}`;
   }
+  const sign = n < 0 ? '-' : '';
   if (abs >= 1e27) {
     return `${sign}${abs.toExponential(2)}`;
   }

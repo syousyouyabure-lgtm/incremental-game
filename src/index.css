@@ -627,7 +627,16 @@ textarea {
 
 .buy-mode-group {
   display: inline-flex;
+  align-items: center;
   gap: 4px;
+}
+
+.buy-mode-label {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-right: 2px;
+  white-space: nowrap;
 }
 
 .buy-mode-btn {
@@ -654,7 +663,14 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.section-heading-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 .card-list {

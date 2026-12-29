@@ -402,7 +402,7 @@ export function simulateOfflineProgress(
   for (const id of Object.keys(rates) as ResourceId[]) {
     if (rates[id] > 0) {
       const gained = addResource(state, id, rates[id] * appliedSeconds);
-      if (gained > 0.5) {
+      if (gained >= 1) {
         gains[id] = gained;
       }
     }
