@@ -4,6 +4,16 @@
 
 詳細なゲーム仕様は [SPEC.md](./SPEC.md) を参照してください。
 
+## Windows かんたん起動（`start.bat`）
+
+1. 初回のみコマンドプロンプトで以下を実行し、`C:\Users\reduj\Git\incremental-game` にクローンします。
+   ```bat
+   mkdir "C:\Users\reduj\Git" 2>nul && cd /d "C:\Users\reduj\Git" && git clone https://github.com/syousyouyabure-lgtm/incremental-game.git
+   ```
+2. 以降は `C:\Users\reduj\Git\incremental-game\start.bat` をダブルクリックするだけで起動できます。
+   - 起動時に `git pull --ff-only` で最新版を自動確認（`package.json` / `package-lock.json` 更新時や初回のみ自動で `npm install`）
+   - 黒いウィンドウにスマホ用の `Network: http://192.168.x.x:5173/` が表示されます
+
 ## 手元PCでの初回セットアップ & 起動
 
 Node.js（20以降推奨）がインストールされている環境で、以下を実行します。
