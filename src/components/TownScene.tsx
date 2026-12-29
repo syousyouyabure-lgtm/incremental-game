@@ -92,7 +92,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       {/* Back row buildings (unlocked dynamically) */}
       {state.buffs.offlineBoost > 0 && (
         <img
-          src="/sprites/clocktower.png"
+          src="sprites/clocktower.png"
           alt="時計塔"
           className="pixel scene-sprite"
           style={{ left: '34%', bottom: '84px', width: '72px', height: '72px', zIndex: 2 }}
@@ -100,7 +100,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {f.arcaneLab > 0 && (
         <img
-          src="/sprites/arcane_lab.png"
+          src="sprites/arcane_lab.png"
           alt="魔導工房"
           className="pixel scene-sprite"
           style={{ left: '49%', bottom: '88px', width: '68px', height: '68px', zIndex: 2 }}
@@ -108,7 +108,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {f.guild > 0 && (
         <img
-          src="/sprites/guild.png"
+          src="sprites/guild.png"
           alt="冒険者ギルド"
           className="pixel scene-sprite"
           style={{ left: '61%', bottom: '82px', width: '74px', height: '74px', zIndex: 3 }}
@@ -116,7 +116,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {f.guild > 0 && (
         <img
-          src="/sprites/dungeon_gate.png"
+          src="sprites/dungeon_gate.png"
           alt="無限迷宮入口"
           className="pixel scene-sprite"
           style={{ right: '4px', bottom: '52px', width: '76px', height: '76px', zIndex: 4 }}
@@ -126,7 +126,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       {/* Middle row buildings */}
       {f.mine > 0 && (
         <img
-          src="/sprites/mine.png"
+          src="sprites/mine.png"
           alt="採掘場"
           className="pixel scene-sprite"
           style={{ left: '16%', bottom: '86px', width: '66px', height: '66px', zIndex: 2 }}
@@ -134,7 +134,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {state.buffs.capBoost > 0 && (
         <img
-          src="/sprites/warehouse.png"
+          src="sprites/warehouse.png"
           alt="倉庫"
           className="pixel scene-sprite"
           style={{ left: '28%', bottom: '56px', width: '58px', height: '58px', zIndex: 4 }}
@@ -142,7 +142,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {f.cabin > 0 && (
         <img
-          src="/sprites/cabin.png"
+          src="sprites/cabin.png"
           alt="木こりの小屋"
           className="pixel scene-sprite"
           style={{ left: '18%', bottom: '36px', width: '66px', height: '66px', zIndex: 5 }}
@@ -150,7 +150,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {f.inn > 0 && (
         <img
-          src="/sprites/inn.png"
+          src="sprites/inn.png"
           alt="宿屋"
           className="pixel scene-sprite"
           style={{ left: '46%', bottom: '50px', width: '72px', height: '72px', zIndex: 5 }}
@@ -158,7 +158,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {f.weaponShop > 0 && (
         <img
-          src="/sprites/weapon_shop.png"
+          src="sprites/weapon_shop.png"
           alt="武器屋"
           className="pixel scene-sprite"
           style={{ left: '61%', bottom: '46px', width: '64px', height: '64px', zIndex: 6 }}
@@ -166,7 +166,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {f.armorShop > 0 && (
         <img
-          src="/sprites/armor_shop.png"
+          src="sprites/armor_shop.png"
           alt="防具屋"
           className="pixel scene-sprite"
           style={{ left: '72%', bottom: '40px', width: '60px', height: '60px', zIndex: 6 }}
@@ -174,7 +174,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       )}
       {f.farm > 0 && (
         <img
-          src="/sprites/farm.png"
+          src="sprites/farm.png"
           alt="畑"
           className="pixel scene-sprite"
           style={{ left: '34%', bottom: '18px', width: '70px', height: '70px', zIndex: 7 }}
@@ -183,7 +183,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
 
       {/* Starting Tree (always visible!) */}
       <img
-        src="/sprites/tree.png"
+        src="sprites/tree.png"
         alt="はじまりの木"
         className={`pixel scene-sprite clickable${chopping ? ' chopping' : ''}`}
         style={{ left: '2%', bottom: '32px', width: '98px', height: '98px', zIndex: 8 }}
@@ -191,7 +191,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
 
       {/* Initial 1 Woodcutter (stationary at cabin Lv0, chops on tap) */}
       <img
-        src="/sprites/woodcutter.png"
+        src="sprites/woodcutter.png"
         alt="木こり"
         className={`pixel scene-sprite${chopping ? ' chopping' : ''}`}
         style={{ left: '15%', bottom: '20px', width: '44px', height: '44px', zIndex: 9 }}
@@ -200,7 +200,7 @@ export function TownScene({ state, onChop }: TownSceneProps) {
       {/* Hired auto-woodcutter appears starting from cabin Lv.1 */}
       {f.cabin >= 1 && (
         <img
-          src="/sprites/woodcutter.png"
+          src="sprites/woodcutter.png"
           alt="追加の木こり"
           className="pixel scene-sprite woodcutter-bob"
           style={{ left: '26%', bottom: '24px', width: '36px', height: '36px', zIndex: 8 }}

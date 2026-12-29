@@ -35,7 +35,7 @@ export function TreasureTab({ state, onBuyBuff }: TreasureTabProps) {
     <>
       <div className="treasure-banner">
         <div className="treasure-banner-main">
-          <img src="/sprites/icon_treasure.png" alt="宝物" className="pixel" />
+          <img src="sprites/icon_treasure.png" alt="宝物" className="pixel" />
           <div>
             <div style={{ fontSize: '11px', fontWeight: 700, color: '#6b4209' }}>所持宝物</div>
             <div className="treasure-amount">{formatNumber(state.resources.treasure)}</div>
@@ -94,7 +94,7 @@ export function TreasureTab({ state, onBuyBuff }: TreasureTabProps) {
                 ) : (
                   <>
                     <span className={`cost-pill${!affordable ? ' short' : ''}`}>
-                      <img src="/sprites/icon_treasure.png" alt="宝物" className="pixel" />
+                      <img src="sprites/icon_treasure.png" alt="宝物" className="pixel" />
                       {formatNumber(cost)}
                     </span>
                     <button

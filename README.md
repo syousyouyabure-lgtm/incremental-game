@@ -4,13 +4,19 @@
 
 詳細なゲーム仕様は [SPEC.md](./SPEC.md) を参照してください。
 
-## Windows かんたん起動（`start.bat`）
+## ブラウザで遊ぶ（GitHub Pages）
 
-1. 初回のみコマンドプロンプトで以下を実行し、`C:\Users\reduj\Git\incremental-game` にクローンします。
+PC・スマホからそのまま開いて遊べます（`main` ブランチ更新時に自動デプロイ）。
+
+- https://syousyouyabure-lgtm.github.io/incremental-game/
+
+## Windows かんたん起動（`start.bat`・ローカル用）
+
+1. 初回のみコマンドプロンプトで任意のフォルダに移動し、クローンします。
    ```bat
-   (if not exist "C:\Users\reduj\Git" mkdir "C:\Users\reduj\Git") & cd /d "C:\Users\reduj\Git" && git clone https://github.com/syousyouyabure-lgtm/incremental-game.git
+   git clone https://github.com/syousyouyabure-lgtm/incremental-game.git
    ```
-2. 以降は `C:\Users\reduj\Git\incremental-game\start.bat` をダブルクリックするだけで起動できます。
+2. 以降はクローンしたフォルダ内の `start.bat` をダブルクリックするだけで起動できます。
    - 起動時に `git pull --ff-only` で最新版を自動確認（`package.json` / `package-lock.json` 更新時や初回のみ自動で `npm install`）
    - 黒いウィンドウにスマホ用の `Network: http://192.168.x.x:5173/` が表示されます
 

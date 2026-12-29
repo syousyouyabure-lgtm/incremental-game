@@ -95,7 +95,7 @@ export function TownTab({
       <TownScene state={state} onChop={onChop} />
 
       <button type="button" id="chop-tree-btn" className="chop-cta" onClick={() => onChop()}>
-        <img src="/sprites/icon_wood.png" alt="" className="pixel" />
+        <img src="sprites/icon_wood.png" alt="" className="pixel" />
         <span>木を切る (+{formatNumber(chopAmt)})</span>
       </button>
 

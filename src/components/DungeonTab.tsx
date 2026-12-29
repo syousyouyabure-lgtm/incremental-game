@@ -84,7 +84,7 @@ export function DungeonTab({
                 {room.type === 'treasure' && (
                   <div className="unit-slot">
                     <img
-                      src="/sprites/icon_treasure.png"
+                      src="sprites/icon_treasure.png"
                       alt="宝箱"
                       className="pixel"
                       style={{ width: '56px', height: '56px' }}
@@ -94,7 +94,7 @@ export function DungeonTab({
                 {room.type === 'shrine' && (
                   <div className="unit-slot">
                     <img
-                      src="/sprites/icon_crystal.png"
+                      src="sprites/icon_crystal.png"
                       alt="癒しの泉"
                       className="pixel"
                       style={{ width: '52px', height: '52px' }}
@@ -108,7 +108,7 @@ export function DungeonTab({
                       key={e.id}
                       className={`unit-slot enemy${e.isBoss ? ' boss' : ''}${e.flashTimer > 0 ? ' hit' : ''}${e.hp <= 0 ? ' ko' : ''}`}
                     >
-                      <img src={`/sprites/${e.sprite}.png`} alt={e.name} className="pixel" />
+                      <img src={`sprites/${e.sprite}.png`} alt={e.name} className="pixel" />
                       <div className="unit-hp-bar">
                         <div className="unit-hp-fill enemy" style={{ width: `${pct}%` }} />
                       </div>
@@ -120,7 +120,7 @@ export function DungeonTab({
           ) : (
             <div style={{ width: '100%', textAlign: 'center', zIndex: 3, paddingBottom: '12px' }}>
               <img
-                src="/sprites/dungeon_gate.png"
+                src="sprites/dungeon_gate.png"
                 alt="迷宮入口"
                 className="pixel"
                 style={{ width: '78px', height: '78px', margin: '0 auto 6px' }}
@@ -158,11 +158,11 @@ export function DungeonTab({
         <div className="reward-box secured">
           <div className="reward-title">確保済み（1F〜{(floor?.floor ?? 1) - 1}F）</div>
           <div className="reward-val">
-            <img src="/sprites/icon_treasure.png" alt="宝物" className="pixel" />
+            <img src="sprites/icon_treasure.png" alt="宝物" className="pixel" />
             <span>{formatNumber(d.securedRewards.treasure)}</span>
             {d.securedRewards.crystal > 0 && (
               <>
-                <img src="/sprites/icon_crystal.png" alt="魔晶石" className="pixel" />
+                <img src="sprites/icon_crystal.png" alt="魔晶石" className="pixel" />
                 <span>{formatNumber(d.securedRewards.crystal)}</span>
               </>
             )}
@@ -171,11 +171,11 @@ export function DungeonTab({
         <div className="reward-box">
           <div className="reward-title">この階の未確保ドロップ</div>
           <div className="reward-val">
-            <img src="/sprites/icon_treasure.png" alt="宝物" className="pixel" />
+            <img src="sprites/icon_treasure.png" alt="宝物" className="pixel" />
             <span>{formatNumber(d.currentFloorPending.treasure)}</span>
             {d.currentFloorPending.crystal > 0 && (
               <>
-                <img src="/sprites/icon_crystal.png" alt="魔晶石" className="pixel" />
+                <img src="sprites/icon_crystal.png" alt="魔晶石" className="pixel" />
                 <span>{formatNumber(d.currentFloorPending.crystal)}</span>
               </>
             )}

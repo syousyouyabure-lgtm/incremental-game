@@ -9,10 +9,10 @@ interface BottomNavProps {
 }
 
 const TAB_ITEMS: { id: TabId; label: string; icon: string }[] = [
-  { id: 'town', label: '街', icon: '/sprites/cabin.png' },
-  { id: 'adventurers', label: '冒険者', icon: '/sprites/warrior.png' },
-  { id: 'dungeon', label: '迷宮', icon: '/sprites/dungeon_gate.png' },
-  { id: 'treasure', label: '宝物', icon: '/sprites/icon_treasure.png' },
+  { id: 'town', label: '街', icon: 'sprites/cabin.png' },
+  { id: 'adventurers', label: '冒険者', icon: 'sprites/warrior.png' },
+  { id: 'dungeon', label: '迷宮', icon: 'sprites/dungeon_gate.png' },
+  { id: 'treasure', label: '宝物', icon: 'sprites/icon_treasure.png' },
 ];
 
 export function BottomNav({
