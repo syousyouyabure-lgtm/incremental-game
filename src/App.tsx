@@ -21,6 +21,7 @@ import {
   summonVisitor,
   tickGame,
   toggleAutoDispatch,
+  toggleFastMode,
   togglePartyMember,
   upgradeFacility,
 } from './game/engine.ts';
@@ -70,6 +71,8 @@ function cloneViewState(src: GameState): GameState {
     dungeon: {
       ...src.dungeon,
       units: src.dungeon.units.map((u) => ({ ...u })),
+      turnQueue: src.dungeon.turnQueue.map((a) => ({ ...a })),
+      activeActor: src.dungeon.activeActor ? { ...src.dungeon.activeActor } : null,
       securedRewards: { ...src.dungeon.securedRewards },
       currentFloorPending: { ...src.dungeon.currentFloorPending },
       logs: [...src.dungeon.logs],
@@ -256,6 +259,12 @@ export default function App() {
     commit(true);
   };
 
+  const handleToggleFastMode = () => {
+    toggleFastMode(stateRef.current);
+    playClick();
+    commit(true);
+  };
+
   const handleToggleAutoDispatch = () => {
     toggleAutoDispatch(stateRef.current);
     playClick();
@@ -271,6 +280,8 @@ export default function App() {
         notify('街に時計塔が建ち、オフライン進行が解放されました！');
       } else if (id === 'capBoost' && stateRef.current.buffs.capBoost === 1) {
         notify('街に倉庫が建ち、資源の保管上限が広がりました！');
+      } else if (id === 'fastMode' && stateRef.current.buffs.fastMode === 1) {
+        notify('迷宮の「⚡高速モード」が解放されました！');
       } else {
         notify(`「${BUFFS[id].name}」を強化しました！`);
       }
@@ -385,6 +396,7 @@ export default function App() {
                     state={view}
                     onStart={handleStartDungeon}
                     onRetreat={handleRetreatDungeon}
+                    onToggleFastMode={handleToggleFastMode}
                     onToggleAutoDispatch={handleToggleAutoDispatch}
                     onJumpToAdventurers={() => setActiveOverlay('adventurers')}
                   />

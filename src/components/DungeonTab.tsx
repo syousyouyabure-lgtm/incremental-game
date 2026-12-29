@@ -1,4 +1,3 @@
-import { JOBS } from '../game/config.ts';
 import { formatNumber } from '../game/format.ts';
 import {
   getExpeditionFoodCost,
@@ -10,6 +9,7 @@ interface DungeonTabProps {
   state: GameState;
   onStart: () => void;
   onRetreat: () => void;
+  onToggleFastMode: () => void;
   onToggleAutoDispatch: () => void;
   onJumpToAdventurers: () => void;
 }
@@ -18,6 +18,7 @@ export function DungeonTab({
   state,
   onStart,
   onRetreat,
+  onToggleFastMode,
   onToggleAutoDispatch,
   onJumpToAdventurers,
 }: DungeonTabProps) {
@@ -39,6 +40,7 @@ export function DungeonTab({
     state.partyIds.length > 0 &&
     state.resources.food >= foodCost &&
     d.status === 'idle';
+  const fastActive = state.buffs.fastMode >= 1 && d.fastMode;
 
   const biomeBg = floor
     ? `linear-gradient(180deg, ${floor.biome.bgTop} 0%, ${floor.biome.bgBottom} 100%)`
@@ -55,7 +57,7 @@ export function DungeonTab({
           </span>
           <span className="stage-badge">
             {floor && room
-              ? `部屋 ${floor.currentRoomIndex + 1}/${floor.rooms.length}${d.blitzMode ? ' ⚡高速' : ''}`
+              ? `部屋 ${floor.currentRoomIndex + 1}/${floor.rooms.length}${fastActive ? ' ⚡高速' : ''}`
               : `最高到達 ${d.bestFloor}F`}
           </span>
         </div>
@@ -66,12 +68,47 @@ export function DungeonTab({
               <div className="battle-side">
                 {d.units.map((u) => {
                   const pct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
+                  const isActive =
+                    d.phase === 'combat' &&
+                    d.activeActor?.side === 'party' &&
+                    d.activeActor.id === u.adventurerId;
+                  const isActing = u.attackTimer > 0;
+                  const isMoving = d.phase === 'moving' && u.hp > 0;
+                  const framePos =
+                    u.attackTimer > 0.22
+                      ? '75% 0%'
+                      : u.attackTimer > 0
+                        ? '100% 0%'
+                        : '0% 0%';
+                  const unitFloats = d.floatingTexts.filter(
+                    (f) => f.targetId === u.adventurerId,
+                  );
                   return (
                     <div
                       key={u.adventurerId}
-                      className={`unit-slot${u.flashTimer > 0 ? ' hit' : ''}${u.hp <= 0 ? ' ko' : ''}`}
+                      className={`unit-slot party${isActing ? ' acting' : ''}${isActive ? ' active-turn' : ''}${u.flashTimer > 0 ? ' hit' : ''}${u.hp <= 0 ? ' ko' : ''}`}
                     >
-                      <img src={JOBS[u.job].sprite} alt={u.name} className="pixel" />
+                      {unitFloats.map((f) => (
+                        <span
+                          key={f.id}
+                          className="battle-float unit-float"
+                          style={{ color: f.color }}
+                        >
+                          {f.text}
+                        </span>
+                      ))}
+                      {u.flashTimer > 0 && u.hitEffect && (
+                        <span className={`hit-vfx ${u.hitEffect}`} aria-hidden="true" />
+                      )}
+                      <div
+                        className={`unit-sprite-sheet${isMoving ? ' marching' : ''}`}
+                        role="img"
+                        aria-label={u.name}
+                        style={{
+                          backgroundImage: `url('sprites/${u.job}_sheet.png')`,
+                          ...(isMoving ? {} : { backgroundPosition: framePos }),
+                        }}
+                      />
                       <div className="unit-hp-bar">
                         <div className="unit-hp-fill" style={{ width: `${pct}%` }} />
                       </div>
@@ -81,7 +118,7 @@ export function DungeonTab({
               </div>
 
               <div className="battle-side">
-                {room.type === 'treasure' && (
+                {room.type === 'treasure' && !room.cleared && (
                   <div className="unit-slot">
                     <img
                       src="sprites/icon_treasure.png"
@@ -91,7 +128,7 @@ export function DungeonTab({
                     />
                   </div>
                 )}
-                {room.type === 'shrine' && (
+                {room.type === 'shrine' && !room.cleared && (
                   <div className="unit-slot">
                     <img
                       src="sprites/icon_crystal.png"
@@ -103,11 +140,31 @@ export function DungeonTab({
                 )}
                 {room.enemies.map((e) => {
                   const pct = Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100));
+                  const isActive =
+                    d.phase === 'combat' &&
+                    d.activeActor?.side === 'enemy' &&
+                    d.activeActor.id === e.id;
+                  const isActing = e.attackTimer > 0;
+                  const enemyFloats = d.floatingTexts.filter(
+                    (f) => f.targetId === e.id,
+                  );
                   return (
                     <div
                       key={e.id}
-                      className={`unit-slot enemy${e.isBoss ? ' boss' : ''}${e.flashTimer > 0 ? ' hit' : ''}${e.hp <= 0 ? ' ko' : ''}`}
+                      className={`unit-slot enemy${e.isBoss ? ' boss' : ''}${isActing ? ' acting' : ''}${isActive ? ' active-turn' : ''}${e.flashTimer > 0 ? ' hit' : ''}${e.hp <= 0 ? ' ko' : ''}`}
                     >
+                      {enemyFloats.map((f) => (
+                        <span
+                          key={f.id}
+                          className="battle-float unit-float"
+                          style={{ color: f.color }}
+                        >
+                          {f.text}
+                        </span>
+                      ))}
+                      {e.flashTimer > 0 && e.hitEffect && (
+                        <span className={`hit-vfx ${e.hitEffect}`} aria-hidden="true" />
+                      )}
                       <img src={`sprites/${e.sprite}.png`} alt={e.name} className="pixel" />
                       <div className="unit-hp-bar">
                         <div className="unit-hp-fill enemy" style={{ width: `${pct}%` }} />
@@ -133,24 +190,32 @@ export function DungeonTab({
             </div>
           )}
 
-          {d.floatingTexts.map((f) => (
-            <span
-              key={f.id}
-              className="battle-float"
-              style={{
-                color: f.color,
-                left: f.target === 'party' ? '26%' : f.target === 'enemy' ? '74%' : '50%',
-                top: '18%',
-              }}
-            >
-              {f.text}
-            </span>
-          ))}
+          {d.floatingTexts
+            .filter((f) => !f.targetId)
+            .map((f) => (
+              <span
+                key={f.id}
+                className="battle-float"
+                style={{
+                  color: f.color,
+                  left: f.target === 'party' ? '26%' : f.target === 'enemy' ? '74%' : '50%',
+                  top: '18%',
+                }}
+              >
+                {f.text}
+              </span>
+            ))}
         </div>
 
+        {d.status === 'running' && (
+          <div className="battle-narration" id="battle-narration">
+            {d.actionBanner || '探索を開始した…'}
+          </div>
+        )}
+
         <div
-          className="battle-ground"
-          style={{ background: floor ? floor.biome.floorColor : '#6d6552' }}
+          className={`battle-ground${d.status === 'running' && d.phase === 'moving' ? ' moving' : ''}`}
+          style={{ backgroundColor: floor ? floor.biome.floorColor : '#6d6552' }}
         />
       </div>
 
@@ -221,15 +286,31 @@ export function DungeonTab({
           )}
         </div>
 
-        {state.buffs.autoDispatch >= 1 && (
-          <button
-            type="button"
-            id="auto-dispatch-toggle"
-            className={`btn btn-sm ${d.autoDispatch ? 'btn-green' : ''}`}
-            onClick={onToggleAutoDispatch}
-          >
-            自動再出撃: {d.autoDispatch ? 'ON（食料がある限り再出発）' : 'OFF'}
-          </button>
+        {(state.buffs.fastMode >= 1 || state.buffs.autoDispatch >= 1) && (
+          <div className="dungeon-toggle-row">
+            {state.buffs.fastMode >= 1 && (
+              <button
+                type="button"
+                id="fast-mode-toggle"
+                className={`btn btn-sm ${d.fastMode ? 'btn-gold' : ''}`}
+                style={{ flex: 1 }}
+                onClick={onToggleFastMode}
+              >
+                ⚡高速モード: {d.fastMode ? 'ON（約2.5倍速）' : 'OFF（通常速度）'}
+              </button>
+            )}
+            {state.buffs.autoDispatch >= 1 && (
+              <button
+                type="button"
+                id="auto-dispatch-toggle"
+                className={`btn btn-sm ${d.autoDispatch ? 'btn-green' : ''}`}
+                style={{ flex: 1 }}
+                onClick={onToggleAutoDispatch}
+              >
+                自動再出撃: {d.autoDispatch ? 'ON' : 'OFF'}
+              </button>
+            )}
+          </div>
         )}
       </div>
 

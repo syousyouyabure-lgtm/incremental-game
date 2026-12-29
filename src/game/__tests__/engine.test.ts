@@ -8,6 +8,7 @@ import {
   recruitVisitor,
   simulateOfflineProgress,
   tickGame,
+  toggleFastMode,
   upgradeFacility,
 } from '../engine.ts';
 import {
@@ -351,10 +352,11 @@ describe('core game engine rules', () => {
     expect(formatRate(0.1)).toBe('0.1/s');
   });
 
-  it('rejects old save versions so incompatible v1/v2 saves reset cleanly', () => {
+  it('rejects old save versions so incompatible v1/v2/v3 saves reset cleanly', () => {
     const state = createInitialState(1000);
     expect(mergeSaveWithDefaults({ ...state, version: 1 })).toBeNull();
     expect(mergeSaveWithDefaults({ ...state, version: 2 })).toBeNull();
+    expect(mergeSaveWithDefaults({ ...state, version: 3 })).toBeNull();
   });
 
   it('projects isometric coords round-trip, spawns townsfolk, sends party to dungeon, and walks safely', () => {
@@ -486,5 +488,98 @@ describe('core game engine rules', () => {
     }
     expect(workFrames.has(3)).toBe(true);
     expect(workFrames.has(4)).toBe(true);
+  });
+
+  it('keeps fast mode locked by default, resolves 1-by-1 SPD-ordered turns, and unlocks fastMode buff', () => {
+    const state = createInitialState(1000);
+    state.facilities.inn = 1;
+    state.facilities.guild = 1;
+    state.resources.food = 500;
+    state.resources.treasure = 100;
+
+    // Give modest stats so 1F enemy survives at least two individual actions.
+    state.roster.push(
+      {
+        id: 'u1',
+        name: 'アルト',
+        job: 'warrior',
+        grade: 'B',
+        trait: { id: 'plain', label: '堅実', description: '', mult: {} },
+        arrivedTownScore: 1,
+        baseStats: { hp: 140, atk: 8, def: 8, spd: 1.4 },
+        powerScore: 100,
+      },
+      {
+        id: 'u2',
+        name: 'リナ',
+        job: 'rogue',
+        grade: 'B',
+        trait: { id: 'plain', label: '堅実', description: '', mult: {} },
+        arrivedTownScore: 1,
+        baseStats: { hp: 100, atk: 7, def: 5, spd: 1.25 },
+        powerScore: 95,
+      },
+    );
+    state.partyIds = ['u1', 'u2'];
+
+    expect(startDungeonRun(state, fixedRng(0.4)).ok).toBe(true);
+    expect(state.buffs.fastMode).toBe(0);
+    expect(state.dungeon.fastMode).toBe(false);
+    expect(state.dungeon.blitzMode).toBe(false);
+
+    // Toggle does nothing before unlocking fastMode buff.
+    toggleFastMode(state);
+    expect(state.dungeon.fastMode).toBe(false);
+    expect(state.dungeon.blitzMode).toBe(false);
+
+    // Step just past room entry delay -> exactly one actor acts!
+    stepDungeon(state, 0.7, fixedRng(0.4));
+    const room = state.dungeon.currentFloor!.rooms[0];
+    const actingParties = state.dungeon.units.filter((u) => u.attackTimer > 0);
+    const actingEnemies = room.enemies.filter((e) => e.attackTimer > 0);
+    expect(actingParties.length + actingEnemies.length).toBe(1);
+    expect(state.dungeon.activeActor).not.toBeNull();
+    expect(state.dungeon.actionBanner.length).toBeGreaterThan(0);
+    const seq1 = state.dungeon.actionSeq;
+    const firstActor = `${state.dungeon.activeActor!.side}:${state.dungeon.activeActor!.id}`;
+
+    // Single party attack must not simultaneously damage party units.
+    const partyDamaged = state.dungeon.units.some((u) => u.hp < u.maxHp);
+    const enemyDamaged = room.enemies.some((e) => e.hp < e.maxHp);
+    expect(partyDamaged && enemyDamaged).toBe(false);
+
+    // Step one more action interval -> next actor acts.
+    stepDungeon(state, 0.8, fixedRng(0.4));
+    expect(state.dungeon.actionSeq).toBe(seq1 + 1);
+    const secondActor = `${state.dungeon.activeActor!.side}:${state.dungeon.activeActor!.id}`;
+    expect(secondActor).not.toBe(firstActor);
+    const normalTurnTimer = state.dungeon.turnTimer;
+
+    // Unlock fastMode via treasure buff -> enables fast mode (~2.5x speed).
+    expect(buyBuff(state, 'fastMode').ok).toBe(true);
+    expect(state.dungeon.fastMode).toBe(true);
+    expect(state.dungeon.blitzMode).toBe(true);
+
+    // Verify fast mode schedules noticeably shorter intervals than normal speed.
+    const stateFast = createInitialState(1000);
+    stateFast.facilities.inn = 1;
+    stateFast.facilities.guild = 1;
+    stateFast.resources.food = 500;
+    stateFast.resources.treasure = 100;
+    stateFast.roster = state.roster.map((a) => ({ ...a }));
+    stateFast.partyIds = ['u1', 'u2'];
+    expect(buyBuff(stateFast, 'fastMode').ok).toBe(true);
+    expect(startDungeonRun(stateFast, fixedRng(0.4)).ok).toBe(true);
+    stepDungeon(stateFast, 0.3, fixedRng(0.4));
+    expect(stateFast.dungeon.actionSeq).toBeGreaterThanOrEqual(1);
+    expect(stateFast.dungeon.turnTimer).toBeLessThan(normalTurnTimer);
+
+    // Toggle OFF and back ON cleanly.
+    toggleFastMode(state);
+    expect(state.dungeon.fastMode).toBe(false);
+    expect(state.dungeon.blitzMode).toBe(false);
+    toggleFastMode(state);
+    expect(state.dungeon.fastMode).toBe(true);
+    expect(state.dungeon.blitzMode).toBe(true);
   });
 });

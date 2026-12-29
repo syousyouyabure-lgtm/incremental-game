@@ -67,6 +67,7 @@ export function createInitialState(nowMs = Date.now()): GameState {
       treasureMult: 0,
       dungeonSpeed: 0,
       foodEfficiency: 0,
+      fastMode: 0,
       autoDispatch: 0,
       crystalFinder: 0,
       grandEmpire: 0,
@@ -82,6 +83,12 @@ export function createInitialState(nowMs = Date.now()): GameState {
       units: [],
       turnTimer: 0,
       blitzMode: false,
+      fastMode: false,
+      phase: 'combat',
+      turnQueue: [],
+      activeActor: null,
+      actionBanner: '',
+      actionSeq: 0,
       securedRewards: { treasure: 0, crystal: 0 },
       currentFloorPending: { treasure: 0, crystal: 0 },
       bestFloor: 0,
@@ -313,11 +320,21 @@ export function buyBuff(state: GameState, id: BuffId): { ok: boolean } {
   if (state.resources.treasure < cost) return { ok: false };
   state.resources.treasure -= cost;
   state.buffs[id] = lv + 1;
+  if (id === 'fastMode' && lv === 0) {
+    state.dungeon.fastMode = true;
+    state.dungeon.blitzMode = true;
+  }
   if (id === 'autoDispatch' && lv === 0) {
     state.dungeon.autoDispatch = true;
   }
   syncUnlocks(state);
   return { ok: true };
+}
+
+export function toggleFastMode(state: GameState): void {
+  if (state.buffs.fastMode < 1) return;
+  state.dungeon.fastMode = !state.dungeon.fastMode;
+  state.dungeon.blitzMode = state.dungeon.fastMode;
 }
 
 export function toggleAutoDispatch(state: GameState): void {

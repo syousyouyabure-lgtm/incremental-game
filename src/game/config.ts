@@ -12,7 +12,7 @@ import type {
   ResourceId,
 } from './types.ts';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'lumber_labyrinth_save_v1';
 
 export const OFFLINE_CAP_MINUTES = [0, 15, 30, 60, 120, 240, 480, 720];
@@ -300,6 +300,7 @@ export const BUFF_ORDER: BuffId[] = [
   'treasureMult',
   'dungeonSpeed',
   'foodEfficiency',
+  'fastMode',
   'autoDispatch',
   'crystalFinder',
   'grandEmpire',
@@ -426,6 +427,16 @@ export const BUFFS: Record<BuffId, BuffDef> = {
     baseCost: 22,
     costGrowth: 2.55,
     effectLabel: (lv) => `食料 -${Math.round((1 - Math.pow(0.92, lv)) * 100)}%`,
+  },
+  fastMode: {
+    id: 'fastMode',
+    name: '高速探索の証',
+    category: 'dungeon',
+    description: '迷宮画面に「⚡高速モード」切替（約2.5倍速）を解放する。',
+    maxLevel: 1,
+    baseCost: 30,
+    costGrowth: 1,
+    effectLabel: (lv) => (lv >= 1 ? '解放済み（約2.5倍速切替）' : '未解放'),
   },
   autoDispatch: {
     id: 'autoDispatch',

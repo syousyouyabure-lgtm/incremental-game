@@ -35,6 +35,7 @@ export type BuffId =
   | 'treasureMult'
   | 'dungeonSpeed'
   | 'foodEfficiency'
+  | 'fastMode'
   | 'autoDispatch'
   | 'crystalFinder'
   | 'grandEmpire'
@@ -77,6 +78,8 @@ export interface CombatUnit {
   def: number;
   spd: number;
   flashTimer: number;
+  attackTimer: number;
+  hitEffect?: 'slash' | 'magic' | 'heal' | null;
 }
 
 export interface DungeonEnemy {
@@ -92,6 +95,8 @@ export interface DungeonEnemy {
   treasure: number;
   crystal: number;
   flashTimer: number;
+  attackTimer: number;
+  hitEffect?: 'slash' | 'magic' | 'crit' | null;
 }
 
 export type DungeonRoomType = 'battle' | 'treasure' | 'shrine' | 'boss';
@@ -127,10 +132,18 @@ export interface DungeonFloor {
 export interface FloatingBattleText {
   id: number;
   target: 'party' | 'enemy' | 'banner';
+  targetId?: string;
   text: string;
   color: string;
   ttl: number;
 }
+
+export interface DungeonActorRef {
+  side: 'party' | 'enemy';
+  id: string;
+}
+
+export type DungeonPhase = 'combat' | 'moving';
 
 export interface DungeonRewards {
   treasure: number;
@@ -152,6 +165,12 @@ export interface DungeonState {
   units: CombatUnit[];
   turnTimer: number;
   blitzMode: boolean;
+  fastMode: boolean;
+  phase: DungeonPhase;
+  turnQueue: DungeonActorRef[];
+  activeActor: DungeonActorRef | null;
+  actionBanner: string;
+  actionSeq: number;
   securedRewards: DungeonRewards;
   currentFloorPending: DungeonRewards;
   bestFloor: number;
