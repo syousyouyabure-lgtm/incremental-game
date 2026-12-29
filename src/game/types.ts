@@ -143,7 +143,7 @@ export interface DungeonActorRef {
   id: string;
 }
 
-export type DungeonPhase = 'combat' | 'moving';
+export type DungeonPhase = 'combat' | 'victory' | 'moving';
 
 export interface DungeonRewards {
   treasure: number;

@@ -8,7 +8,6 @@ import {
   getPartyCapacity,
   getRosterCapacity,
   getSummonFoodCost,
-  getTownScore,
   getVisitorIntervalSec,
   getWeaponMultiplier,
 } from '../game/formulas.ts';
@@ -35,7 +34,6 @@ export function AdventurerTab({
 }: AdventurerTabProps) {
   const [replacingVisitor, setReplacingVisitor] = useState<Adventurer | null>(null);
 
-  const score = getTownScore(state);
   const wMult = getWeaponMultiplier(state);
   const aMult = getArmorMultiplier(state);
   const rosterCap = getRosterCapacity(state);
@@ -57,7 +55,7 @@ export function AdventurerTab({
   if (state.facilities.inn <= 0) {
     return (
       <div className="empty-note">
-        「建設」タブの「戦闘」から「宿屋」を建設すると、街発展度に応じた個性ゆたかな冒険者たちがやってきます。
+        「建設」タブの「戦闘」から「宿屋」を建設すると、街の発展にあわせて個性ゆたかな冒険者たちがやってきます。
       </div>
     );
   }
@@ -73,10 +71,6 @@ export function AdventurerTab({
   return (
     <>
       <div className="shop-mult-row">
-        <div className="mult-box">
-          <div className="mult-label">街発展度</div>
-          <div className="mult-val">{score}</div>
-        </div>
         <div className="mult-box">
           <div className="mult-label">武器屋 ATK</div>
           <div className="mult-val">×{wMult.toFixed(2)}</div>
@@ -129,7 +123,7 @@ export function AdventurerTab({
                     <span className="lv-pill">{job.name}</span>
                   </div>
                   <div className="adv-sub">
-                    特性「{v.trait?.label ?? '不屈'}」({v.trait?.description ?? '全ステ +6%'}) ・ 来訪時発展度 {v.arrivedTownScore}
+                    特性「{v.trait?.label ?? '不屈'}」({v.trait?.description ?? '全ステ +6%'})
                   </div>
                   <div className="adv-stats">
                     <span>HP {formatNumber(eff.hp)}</span>
@@ -209,7 +203,7 @@ export function AdventurerTab({
                       )}
                     </div>
                     <div className="adv-sub">
-                      {job.passiveLabel} ・ 戦力 {formatNumber(power)} ・ 発展度 {adv.arrivedTownScore}産
+                      {job.passiveLabel} ・ 戦力 {formatNumber(power)}
                     </div>
                     <div className="adv-stats">
                       <span>HP {formatNumber(eff.hp)}</span>
@@ -269,7 +263,7 @@ export function AdventurerTab({
                   }}
                 >
                   <span>
-                    {adv.name}（{JOBS[adv.job].name} / 発展度{adv.arrivedTownScore}産）
+                    {adv.name}（{JOBS[adv.job].name}）
                   </span>
                   <span>戦力 {formatNumber(getAdventurerEffectivePower(adv, state))}</span>
                 </button>

@@ -376,7 +376,19 @@ function resolveNextAction(state: GameState, rng: RngFn): void {
 
   const speed = getEffectiveDungeonSpeed(state);
   const actionInterval = Math.max(0.14, 0.75 / speed);
-  const moveInterval = Math.max(0.18, 0.9 / speed);
+  const victoryInterval = Math.max(0.18, 0.75 / speed);
+  const moveInterval = Math.max(0.2, 0.85 / speed);
+
+  if (state.dungeon.phase === 'victory') {
+    state.dungeon.phase = 'moving';
+    state.dungeon.activeActor = null;
+    state.dungeon.turnTimer = moveInterval;
+    state.dungeon.actionBanner =
+      floor.currentRoomIndex + 1 < floor.rooms.length
+        ? '次の部屋へ進んでいる…'
+        : `${floor.floor + 1}Fへ進んでいる…`;
+    return;
+  }
 
   if (state.dungeon.phase === 'moving') {
     advanceRoomOrFloor(state, rng);
@@ -395,10 +407,10 @@ function resolveNextAction(state: GameState, rng: RngFn): void {
     pushLog(state, `${floor.floor}F 宝箱を発見！ 宝物 +${tr}${cr > 0 ? ` / 魔晶石 +${cr}` : ''}`);
     pushFloat(state, 'enemy', `宝箱 +${tr}`, '#F6C453');
     state.dungeon.actionBanner = `宝箱を開けた！ 宝物 +${tr}${cr > 0 ? ` / 魔晶石 +${cr}` : ''}`;
-    state.dungeon.phase = 'moving';
+    state.dungeon.phase = 'victory';
     state.dungeon.activeActor = null;
     state.dungeon.turnQueue = [];
-    state.dungeon.turnTimer = moveInterval;
+    state.dungeon.turnTimer = victoryInterval;
     state.dungeon.actionSeq += 1;
     return;
   }
@@ -416,10 +428,10 @@ function resolveNextAction(state: GameState, rng: RngFn): void {
     room.cleared = true;
     pushLog(state, `${floor.floor}F 癒しの泉でパーティのHPが回復した`);
     state.dungeon.actionBanner = '癒しの泉でパーティのHPが回復した！';
-    state.dungeon.phase = 'moving';
+    state.dungeon.phase = 'victory';
     state.dungeon.activeActor = null;
     state.dungeon.turnQueue = [];
-    state.dungeon.turnTimer = moveInterval;
+    state.dungeon.turnTimer = victoryInterval;
     state.dungeon.actionSeq += 1;
     return;
   }
@@ -433,10 +445,10 @@ function resolveNextAction(state: GameState, rng: RngFn): void {
     return;
   }
   if (aliveEnemies.length === 0) {
-    state.dungeon.phase = 'moving';
+    state.dungeon.phase = 'victory';
     state.dungeon.activeActor = null;
     state.dungeon.turnQueue = [];
-    state.dungeon.turnTimer = moveInterval;
+    state.dungeon.turnTimer = victoryInterval;
     return;
   }
 
@@ -482,6 +494,7 @@ function resolveNextAction(state: GameState, rng: RngFn): void {
       }
     }
 
+    let defeatedName: string | null = null;
     if (unit.job === 'mage') {
       let totalMagic = 0;
       for (const e of aliveEnemies) {
@@ -505,6 +518,9 @@ function resolveNextAction(state: GameState, rng: RngFn): void {
       }
       const dmg = calcDamage(atkPower, target.def);
       target.hp = Math.max(0, target.hp - dmg);
+      if (target.hp <= 0) {
+        defeatedName = target.name;
+      }
       target.flashTimer = 0.34;
       target.hitEffect = isCrit ? 'crit' : 'slash';
       pushFloat(
@@ -519,7 +535,7 @@ function resolveNextAction(state: GameState, rng: RngFn): void {
         : `${unit.name}の攻撃！ ${target.name}に ${dmg} ダメージ`;
     }
 
-    // Collect defeated enemy drops into currentFloorPending once all enemies fall.
+    // Collect defeated enemy drops and enter victory pause so defeat animation finishes before marching.
     if (room.enemies.every((e) => e.hp <= 0)) {
       const tr = room.enemies.reduce(
         (acc, e) => acc + Math.floor(e.treasure * treasureMult),
@@ -536,12 +552,15 @@ function resolveNextAction(state: GameState, rng: RngFn): void {
         pushLog(state, `${floor.floor}F BOSS撃破！ 未確保宝物 +${tr}`);
       }
       state.dungeon.turnQueue = [];
-      state.dungeon.phase = 'moving';
-      state.dungeon.turnTimer = moveInterval;
-      state.dungeon.actionBanner =
-        floor.currentRoomIndex + 1 < floor.rooms.length
-          ? `${unit.name}が撃破！ 次の部屋へ進む…`
-          : `${floor.floor}F制覇！ ${floor.floor + 1}Fへ進む…`;
+      state.dungeon.phase = 'victory';
+      state.dungeon.turnTimer = victoryInterval;
+      if (room.type === 'boss') {
+        state.dungeon.actionBanner = `${unit.name}がBOSSを撃破！ 宝物 +${tr}`;
+      } else if (unit.job === 'mage') {
+        state.dungeon.actionBanner = `${unit.name}の魔法で敵を撃破！`;
+      } else {
+        state.dungeon.actionBanner = `${unit.name}の攻撃！ ${defeatedName ?? '敵'}を倒した！`;
+      }
       return;
     }
 

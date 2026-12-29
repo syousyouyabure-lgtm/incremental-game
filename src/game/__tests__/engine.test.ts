@@ -636,4 +636,46 @@ describe('core game engine rules', () => {
       expect(track.bass.some((n) => n !== null)).toBe(true);
     }
   });
+
+  it('pauses in victory phase after defeating an enemy before marching to the next room', () => {
+    const state = createInitialState(1000);
+    state.facilities.inn = 1;
+    state.facilities.guild = 1;
+    state.resources.food = 500;
+    state.roster.push({
+      id: 'hero',
+      name: 'アルト',
+      job: 'swordsman',
+      grade: 'A',
+      trait: { id: 'bold', label: '剛腕', description: 'ATK+14%', mult: { atk: 1.14 } },
+      arrivedTownScore: 5,
+      baseStats: { hp: 200, atk: 120, def: 30, spd: 1.5 },
+      powerScore: 500,
+    });
+    state.partyIds = ['hero'];
+
+    expect(startDungeonRun(state, fixedRng(0.5)).ok).toBe(true);
+    expect(state.dungeon.phase).toBe('combat');
+
+    // Step past room entry -> lethal blow enters victory pause, NOT moving!
+    stepDungeon(state, 0.7, fixedRng(0.5));
+    expect(state.dungeon.phase).toBe('victory');
+    expect(state.dungeon.actionBanner).toContain('倒した');
+    expect(state.dungeon.currentFloor!.currentRoomIndex).toBe(0);
+
+    // Mid-victory: still paused in victory phase so dissolve animation finishes cleanly
+    stepDungeon(state, 0.4, fixedRng(0.5));
+    expect(state.dungeon.phase).toBe('victory');
+
+    // After victory interval finishes -> transitions to moving phase!
+    stepDungeon(state, 0.5, fixedRng(0.5));
+    expect(state.dungeon.phase).toBe('moving');
+    expect(state.dungeon.actionBanner).toBe('次の部屋へ進んでいる…');
+    expect(state.dungeon.currentFloor!.currentRoomIndex).toBe(0);
+
+    // After moving interval finishes -> enters room 2 in combat phase!
+    stepDungeon(state, 1.0, fixedRng(0.5));
+    expect(state.dungeon.currentFloor!.currentRoomIndex).toBe(1);
+    expect(state.dungeon.phase).toBe('combat');
+  });
 });

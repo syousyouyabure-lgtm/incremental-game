@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { JOBS, JOB_ORDER } from '../game/config.ts';
 import { formatNumber } from '../game/format.ts';
-import { getTownScore } from '../game/formulas.ts';
 import {
   GRID_SIZE,
   TILE_H,
@@ -572,8 +571,6 @@ export function TownScene({ state, onChop, hasOverlay }: TownSceneProps) {
     setIsPanned(false);
   };
 
-  const score = getTownScore(state);
-
   return (
     <div className="town-canvas-wrap" ref={containerRef} id="town-scene">
       <canvas
@@ -585,10 +582,6 @@ export function TownScene({ state, onChop, hasOverlay }: TownSceneProps) {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       />
-
-      <div className="town-hud-overlay">
-        <div className="town-stat-pill">発展度 {score}</div>
-      </div>
 
       <div className="town-zoom-controls">
         {isPanned && (

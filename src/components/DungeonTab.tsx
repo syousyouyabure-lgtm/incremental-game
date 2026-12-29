@@ -118,8 +118,8 @@ export function DungeonTab({
               </div>
 
               <div className="battle-side">
-                {room.type === 'treasure' && !room.cleared && (
-                  <div className="unit-slot">
+                {room.type === 'treasure' && d.phase !== 'moving' && (
+                  <div className={`unit-slot${room.cleared ? ' defeated' : ''}`}>
                     <img
                       src="sprites/icon_treasure.png"
                       alt="宝箱"
@@ -128,8 +128,8 @@ export function DungeonTab({
                     />
                   </div>
                 )}
-                {room.type === 'shrine' && !room.cleared && (
-                  <div className="unit-slot">
+                {room.type === 'shrine' && d.phase !== 'moving' && (
+                  <div className={`unit-slot${room.cleared ? ' defeated' : ''}`}>
                     <img
                       src="sprites/icon_crystal.png"
                       alt="癒しの泉"
@@ -138,21 +138,22 @@ export function DungeonTab({
                     />
                   </div>
                 )}
-                {room.enemies.map((e) => {
-                  const pct = Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100));
-                  const isActive =
-                    d.phase === 'combat' &&
-                    d.activeActor?.side === 'enemy' &&
-                    d.activeActor.id === e.id;
-                  const isActing = e.attackTimer > 0;
-                  const enemyFloats = d.floatingTexts.filter(
-                    (f) => f.targetId === e.id,
-                  );
-                  return (
-                    <div
-                      key={e.id}
-                      className={`unit-slot enemy${e.isBoss ? ' boss' : ''}${isActing ? ' acting' : ''}${isActive ? ' active-turn' : ''}${e.flashTimer > 0 ? ' hit' : ''}${e.hp <= 0 ? ' ko' : ''}`}
-                    >
+                {d.phase !== 'moving' &&
+                  room.enemies.map((e) => {
+                    const pct = Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100));
+                    const isActive =
+                      d.phase === 'combat' &&
+                      d.activeActor?.side === 'enemy' &&
+                      d.activeActor.id === e.id;
+                    const isActing = e.attackTimer > 0;
+                    const enemyFloats = d.floatingTexts.filter(
+                      (f) => f.targetId === e.id,
+                    );
+                    return (
+                      <div
+                        key={e.id}
+                        className={`unit-slot enemy${e.isBoss ? ' boss' : ''}${isActing ? ' acting' : ''}${isActive ? ' active-turn' : ''}${e.flashTimer > 0 ? ' hit' : ''}${e.hp <= 0 ? ' defeated' : ''}`}
+                      >
                       {enemyFloats.map((f) => (
                         <span
                           key={f.id}

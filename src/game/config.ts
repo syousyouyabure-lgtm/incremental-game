@@ -165,7 +165,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
     name: '魔導工房',
     category: 'production',
     workerTitle: '魔導士',
-    description: '魔晶石を精製し、全資源の生産と発展度を底上げする。',
+    description: '魔晶石を精製し、全資源の生産と街の魅力を大きく底上げする。',
     sprite: 'sprites/arcane_lab.png',
     scoreWeight: 5,
     baseCost: { wood: 360, stone: 140, iron: 55, crystal: 4 },

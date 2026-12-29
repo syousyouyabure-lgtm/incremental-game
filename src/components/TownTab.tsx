@@ -17,7 +17,6 @@ import {
   getPartyCapacity,
   getProductionRates,
   getRemainingFacilityLevels,
-  getTownScore,
   getWeaponMultiplier,
 } from '../game/formulas.ts';
 import type {
@@ -86,7 +85,6 @@ export function TownTab({
   onUpgrade,
 }: TownTabProps) {
   const [activeCategory, setActiveCategory] = useState<FacilityCategory>('production');
-  const score = getTownScore(state);
   const visibleFacilities = FACILITY_ORDER.filter((id) => state.unlocked.facilities[id]);
   const categoryFacilities = visibleFacilities.filter(
     (id) => FACILITIES[id].category === activeCategory,
@@ -94,11 +92,6 @@ export function TownTab({
 
   return (
     <>
-      <div className="summary-strip">
-        <div className="summary-stats">
-          <span>街発展度: {score}</span>
-        </div>
-      </div>
 
       <div className="section-heading">
         <h2 className="section-heading-title">施設の建設・強化</h2>

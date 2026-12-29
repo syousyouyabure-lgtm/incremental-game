@@ -857,7 +857,7 @@ textarea {
 /* Adventurer cards */
 .shop-mult-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -1237,6 +1237,49 @@ textarea {
 
 .unit-slot.ko {
   opacity: 0.25;
+}
+
+.unit-slot.enemy.defeated img,
+.unit-slot.enemy.defeated .unit-hp-bar {
+  animation: enemy-defeat 0.55s steps(5, end) forwards;
+}
+
+.unit-slot:not(.enemy).defeated img {
+  animation: prop-clear-fade 0.55s ease-out forwards;
+}
+
+@keyframes enemy-defeat {
+  0% {
+    opacity: 1;
+    filter: brightness(2.4) saturate(0.2);
+  }
+  25% {
+    opacity: 0.25;
+    filter: brightness(1.8);
+  }
+  50% {
+    opacity: 0.85;
+    filter: brightness(2.0);
+  }
+  75% {
+    opacity: 0.2;
+    transform: scaleX(-1) translateY(3px) scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(-1) translateY(6px) scale(0.82);
+  }
+}
+
+@keyframes prop-clear-fade {
+  0% {
+    opacity: 1;
+    filter: brightness(1.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(1.08);
+  }
 }
 
 .unit-hp-bar {
