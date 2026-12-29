@@ -4,6 +4,7 @@ import { BottomNav } from './components/BottomNav.tsx';
 import { DungeonTab } from './components/DungeonTab.tsx';
 import { OfflineModal, SettingsModal } from './components/Modals.tsx';
 import { TopHud } from './components/TopHud.tsx';
+import { TownScene } from './components/TownScene.tsx';
 import { TownTab } from './components/TownTab.tsx';
 import { TreasureTab } from './components/TreasureTab.tsx';
 import { BUFFS, BUFF_ORDER } from './game/config.ts';
@@ -48,6 +49,13 @@ import type {
   OfflineReport,
   TabId,
 } from './game/types.ts';
+
+const OVERLAY_TITLES: Record<TabId, string> = {
+  town: '建設',
+  adventurers: '冒険者',
+  dungeon: '無限迷宮',
+  treasure: '宝物',
+};
 
 function cloneViewState(src: GameState): GameState {
   return {
@@ -99,7 +107,7 @@ export default function App() {
 
   const stateRef = useRef<GameState>(initialRef.current.state);
   const [view, setView] = useState<GameState>(() => cloneViewState(stateRef.current));
-  const [activeTab, setActiveTab] = useState<TabId>('town');
+  const [activeOverlay, setActiveOverlay] = useState<TabId | null>(null);
   const [buyMode, setBuyMode] = useState<BuyMode>('1');
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
   const [showSettings, setShowSettings] = useState(false);
@@ -280,7 +288,7 @@ export default function App() {
     if (!imported) return false;
     stateRef.current = imported;
     saveToStorage(stateRef.current);
-    setActiveTab('town');
+    setActiveOverlay(null);
     setView(cloneViewState(stateRef.current));
     notify('セーブデータを読み込みました');
     return true;
@@ -290,7 +298,7 @@ export default function App() {
     clearStorage();
     stateRef.current = createInitialState(Date.now());
     saveToStorage(stateRef.current);
-    setActiveTab('town');
+    setActiveOverlay(null);
     setView(cloneViewState(stateRef.current));
     notify('最初からやり直しました');
   };
@@ -311,50 +319,91 @@ export default function App() {
         muted={muted}
         onToggleMute={handleToggleMute}
         onOpenSettings={() => setShowSettings(true)}
-        onOpenDungeon={() => setActiveTab('dungeon')}
+        onOpenDungeon={() => setActiveOverlay('dungeon')}
       />
 
-      <main className="main-content">
-        {activeTab === 'town' && (
-          <TownTab
-            state={view}
-            buyMode={buyMode}
-            onChangeBuyMode={setBuyMode}
-            onChop={handleChop}
-            onUpgrade={handleUpgrade}
-          />
-        )}
-        {activeTab === 'adventurers' && (
-          <AdventurerTab
-            state={view}
-            onSummon={handleSummon}
-            onRecruit={handleRecruit}
-            onDismissVisitor={handleDismissVisitor}
-            onDismissAdventurer={handleDismissAdventurer}
-            onToggleParty={handleToggleParty}
-            onAutoSelectParty={handleAutoSelectParty}
-          />
-        )}
-        {activeTab === 'dungeon' && (
-          <DungeonTab
-            state={view}
-            onStart={handleStartDungeon}
-            onRetreat={handleRetreatDungeon}
-            onToggleAutoDispatch={handleToggleAutoDispatch}
-            onJumpToAdventurers={() => setActiveTab('adventurers')}
-          />
-        )}
-        {activeTab === 'treasure' && (
-          <TreasureTab state={view} onBuyBuff={handleBuyBuff} />
+      <main className="town-viewport">
+        <TownScene
+          state={view}
+          onChop={handleChop}
+          hasOverlay={activeOverlay !== null}
+        />
+
+        {activeOverlay !== null && (
+          <div className="overlay-layer">
+            <div
+              className="overlay-scrim"
+              onClick={() => {
+                playClick();
+                setActiveOverlay(null);
+              }}
+              aria-label="街画面へ戻る"
+            />
+            <section
+              className="overlay-sheet"
+              id={`overlay-${activeOverlay}`}
+              role="dialog"
+              aria-label={OVERLAY_TITLES[activeOverlay]}
+            >
+              <div className="overlay-sheet-header">
+                <h2 className="overlay-sheet-title">{OVERLAY_TITLES[activeOverlay]}</h2>
+                <button
+                  type="button"
+                  id="overlay-close-btn"
+                  className="btn btn-sm"
+                  aria-label="閉じる"
+                  onClick={() => {
+                    playClick();
+                    setActiveOverlay(null);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+              <div className="overlay-sheet-body">
+                {activeOverlay === 'town' && (
+                  <TownTab
+                    state={view}
+                    buyMode={buyMode}
+                    onChangeBuyMode={setBuyMode}
+                    onUpgrade={handleUpgrade}
+                  />
+                )}
+                {activeOverlay === 'adventurers' && (
+                  <AdventurerTab
+                    state={view}
+                    onSummon={handleSummon}
+                    onRecruit={handleRecruit}
+                    onDismissVisitor={handleDismissVisitor}
+                    onDismissAdventurer={handleDismissAdventurer}
+                    onToggleParty={handleToggleParty}
+                    onAutoSelectParty={handleAutoSelectParty}
+                  />
+                )}
+                {activeOverlay === 'dungeon' && (
+                  <DungeonTab
+                    state={view}
+                    onStart={handleStartDungeon}
+                    onRetreat={handleRetreatDungeon}
+                    onToggleAutoDispatch={handleToggleAutoDispatch}
+                    onJumpToAdventurers={() => setActiveOverlay('adventurers')}
+                  />
+                )}
+                {activeOverlay === 'treasure' && (
+                  <TreasureTab state={view} onBuyBuff={handleBuyBuff} />
+                )}
+              </div>
+            </section>
+          </div>
         )}
       </main>
 
       <BottomNav
         state={view}
-        activeTab={activeTab}
+        activeTab={activeOverlay}
         onSelect={(tab) => {
           playClick();
-          setActiveTab(tab);
+          setActiveOverlay((prev) => (prev === tab ? null : tab));
         }}
         hasVisitorAlert={hasVisitorAlert}
         hasTreasureAlert={hasTreasureAlert}

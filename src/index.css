@@ -64,7 +64,8 @@ textarea {
 .app-shell {
   width: 100%;
   max-width: 480px;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   margin: 0 auto;
   background: linear-gradient(180deg, #f6ebd5 0%, var(--surface-page) 100%);
   border-left: 3px solid var(--border);
@@ -85,8 +86,8 @@ textarea {
 
 /* Sticky Top HUD */
 .top-hud {
-  position: sticky;
-  top: 0;
+  position: relative;
+  flex-shrink: 0;
   z-index: 40;
   background: #4e3522;
   color: #fff6e0;
@@ -1202,14 +1203,195 @@ textarea {
   background: #eef4e5;
 }
 
+/* Fullscreen Kairosoft Town Viewport & Bottom-Sheet Overlays */
+.town-viewport {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: #4e9a50;
+}
+
+.town-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+}
+
+.town-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  image-rendering: pixelated;
+}
+
+.town-canvas:active {
+  cursor: grabbing;
+}
+
+.town-hud-overlay {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.town-stat-pill {
+  background: rgba(48, 30, 17, 0.84);
+  border: 2px solid #8c6642;
+  border-radius: 5px;
+  padding: 3px 8px;
+  color: #fff4d4;
+  font-family: var(--font-pixel);
+  font-size: 11.5px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.town-autochop-chip {
+  background: rgba(48, 30, 17, 0.84);
+  border: 2px solid #6fb85d;
+  border-radius: 5px;
+  padding: 3px 7px;
+  color: #e4ffd9;
+  font-family: var(--font-pixel);
+  font-size: 10.5px;
+  min-width: 116px;
+}
+
+.town-zoom-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 5px;
+  z-index: 12;
+}
+
+.town-ctrl-btn {
+  background: rgba(255, 246, 224, 0.92);
+  border: 2px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  box-shadow: 0 2px 0 var(--border);
+  cursor: pointer;
+}
+
+.town-ctrl-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.tree-tap-hint {
+  position: absolute;
+  left: 50%;
+  top: 71%;
+  transform: translateX(-50%);
+  background: rgba(48, 30, 17, 0.86);
+  border: 2px solid #ffd970;
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: #ffe89e;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 12;
+  animation: hint-bob 1.5s ease-in-out infinite;
+}
+
+@keyframes hint-bob {
+  0%, 100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, -4px);
+  }
+}
+
+.overlay-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.overlay-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 17, 10, 0.28);
+  cursor: pointer;
+}
+
+.overlay-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-height: 74%;
+  background: linear-gradient(180deg, #f7ecd7 0%, var(--surface-page) 100%);
+  border-top: 3px solid var(--border);
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: sheet-rise 0.16s ease-out;
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(26px);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.overlay-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #ead9b7;
+  border-bottom: 2px solid var(--border);
+  flex-shrink: 0;
+}
+
+.overlay-sheet-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.overlay-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* Bottom Navigation */
 .bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  position: relative;
+  flex-shrink: 0;
   width: 100%;
-  max-width: 480px;
   background: #4e3522;
   border-top: 3px solid #2b190d;
   display: flex;

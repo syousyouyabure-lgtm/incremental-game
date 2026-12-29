@@ -70,6 +70,22 @@ SHEETS = [
             "icon_treasure",
         ],
     },
+    {
+        "file": ARTIFACT_DIR / "sprites_townsfolk_1798534749482.jpg",
+        "cols": 3,
+        "rows": 2,
+        "size": 32,
+        "align": "bottom",
+        "pad": 1,
+        "names": [
+            "farmer",
+            "miner",
+            "innkeeper",
+            "blacksmith",
+            "receptionist",
+            "alchemist",
+        ],
+    },
 ]
 
 

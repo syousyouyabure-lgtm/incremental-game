@@ -131,16 +131,17 @@
 
 ## 8. ドット絵アセット仕様
 
-- `public/sprites/` に背景透過 PNG 計26枚を配置（`image-rendering: pixelated` で表示）：
+- `public/sprites/` に背景透過 PNG 計32枚を配置（`image-rendering: pixelated` / Canvas 2D `imageSmoothingEnabled = false` で表示）：
   - 建物・木・迷宮入口（`64×64`）: `tree`, `cabin`, `farm`, `warehouse`, `clocktower`, `mine`, `inn`, `weapon_shop`, `armor_shop`, `guild`, `arcane_lab`, `dungeon_gate`
-  - キャラクター・敵（`32×32`）: `woodcutter`, `warrior`, `swordsman`, `cleric`, `rogue`, `mage`, `enemy_goblin`, `enemy_boss`
+  - 住民・冒険者・敵（`32×32`）: `woodcutter`, `farmer`, `miner`, `innkeeper`, `blacksmith`, `receptionist`, `alchemist`, `warrior`, `swordsman`, `cleric`, `rogue`, `mage`, `enemy_goblin`, `enemy_boss`
   - 資源・宝物アイコン（`24×24`）: `icon_wood`, `icon_food`, `icon_stone`, `icon_iron`, `icon_crystal`, `icon_treasure`
 
 ---
 
 ## 9. スマホ向けUI構成 & セーブ
 
-- 縦画面ファースト（デスクトップでは中央 `max-width: 480px` 表示）。
-- **上部固定**: 資源バー（**最初から6枠固定**・未解放素材は `???` 表示）＋ オフライン上限バッジ ＋ 設定／サウンドボタン ＋ 迷宮ミニバー（探索中のみ）。
-- **下部固定ナビ**: **最初から4タブ固定表示**（`街` / `冒険者` / `迷宮` / `宝物`）。未解放タブも薄め表示でタップでき、解放条件の案内カードを表示する。
+- 縦画面ファースト（デスクトップでは中央 `max-width: 480px`・高さ `100dvh` 固定フレーム表示）。
+- **上部固定**: 資源バー（最初から6枠固定・未解放素材は `???` 表示）＋ オフライン上限バッジ ＋ 設定／サウンドボタン ＋ 迷宮ミニバー（探索中のみ）。
+- **中央全画面（常時ライブ表示）**: カイロソフト風の斜め見下ろし（クォータービュー）箱庭キャンバス。「はじまりの木」は画面中央やや下に配置し、直接タップして伐採（補助ボタンなし）。ドラッグでパン・`1x / 1.4x` ズーム対応。施設Lvに応じて道・街灯・柵・住民（木こり・農夫・鉱夫・亭主・鍛冶師・受付嬢・魔導士）・冒険者が自律歩行し、出撃パーティは実際に迷宮の門へ出入りする。
+- **下部固定フッター & オーバーレイ**: 最初から4タブ固定表示（`建設` / `冒険者` / `迷宮` / `宝物`）。タップすると下からオーバーレイ（ボトムシート）が開き、再タップ・上側の街エリアタップ・`×` ボタンで閉じて全画面の街へ戻る。未解放タブもタップでき解放条件の案内カードを表示する。
 - **セーブ**: `localStorage`（キー: `lumber_labyrinth_save_v1`、`SAVE_VERSION = 3`）への自動保存（5秒ごと＆アクション時）、設定モーダルから Base64 文字列の書き出し／読み込み・リセット対応。旧バージョン（v1/v2）のセーブデータは起動時に自動で初期化される。

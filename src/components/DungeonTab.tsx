@@ -24,7 +24,7 @@ export function DungeonTab({
   if (state.facilities.guild <= 0) {
     return (
       <div className="empty-note">
-        街タブの「戦闘」から「冒険者ギルド」を建設すると、完全オートの無限迷宮に挑戦できるようになります。
+        「建設」タブの「戦闘」から「冒険者ギルド」を建設すると、完全オートの無限迷宮に挑戦できるようになります。
       </div>
     );
   }

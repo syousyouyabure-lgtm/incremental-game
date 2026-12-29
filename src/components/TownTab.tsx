@@ -12,7 +12,6 @@ import {
   getAutoChopIntervalSec,
   getAutoChopYield,
   getBulkFacilityCost,
-  getChopAmount,
   getFacilityCost,
   getMaxAffordableCount,
   getPartyCapacity,
@@ -28,13 +27,11 @@ import type {
   GameState,
   ResourceId,
 } from '../game/types.ts';
-import { TownScene } from './TownScene.tsx';
 
 interface TownTabProps {
   state: GameState;
   buyMode: BuyMode;
   onChangeBuyMode: (mode: BuyMode) => void;
-  onChop: () => number;
   onUpgrade: (id: FacilityId, count: number | 'max') => void;
 }
 
@@ -78,11 +75,9 @@ export function TownTab({
   state,
   buyMode,
   onChangeBuyMode,
-  onChop,
   onUpgrade,
 }: TownTabProps) {
   const [activeCategory, setActiveCategory] = useState<FacilityCategory>('production');
-  const chopAmt = getChopAmount(state);
   const score = getTownScore(state);
   const workers = getTotalWorkers(state);
   const visibleFacilities = FACILITY_ORDER.filter((id) => state.unlocked.facilities[id]);
@@ -92,13 +87,6 @@ export function TownTab({
 
   return (
     <>
-      <TownScene state={state} onChop={onChop} />
-
-      <button type="button" id="chop-tree-btn" className="chop-cta" onClick={() => onChop()}>
-        <img src="sprites/icon_wood.png" alt="" className="pixel" />
-        <span>木を切る (+{formatNumber(chopAmt)})</span>
-      </button>
-
       <div className="summary-strip">
         <div className="summary-stats">
           <span>街発展度: {score}</span>

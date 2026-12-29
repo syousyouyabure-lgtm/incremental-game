@@ -31,6 +31,14 @@ import {
 } from '../formulas.ts';
 import { formatNumber, formatRate } from '../format.ts';
 import { exportSaveString, importSaveString, mergeSaveWithDefaults } from '../storage.ts';
+import {
+  GRID_SIZE,
+  createTownSim,
+  isoToWorld,
+  stepTownSim,
+  syncTownSimAgents,
+  worldToIso,
+} from '../townSim.ts';
 
 function fixedRng(val = 0.5): () => number {
   return () => val;
@@ -346,5 +354,73 @@ describe('core game engine rules', () => {
     const state = createInitialState(1000);
     expect(mergeSaveWithDefaults({ ...state, version: 1 })).toBeNull();
     expect(mergeSaveWithDefaults({ ...state, version: 2 })).toBeNull();
+  });
+
+  it('projects isometric coords round-trip, spawns townsfolk, sends party to dungeon, and walks safely', () => {
+    const wp = isoToWorld(7, 7);
+    expect(wp.x).toBe(0);
+    expect(wp.y).toBe(182);
+    const iso = worldToIso(wp.x, wp.y);
+    expect(iso.gx).toBeCloseTo(7, 5);
+    expect(iso.gy).toBeCloseTo(7, 5);
+
+    const state = createInitialState(1000);
+    const sim = createTownSim();
+    syncTownSimAgents(sim, state);
+    expect(sim.agents.length).toBe(1);
+    expect(sim.agents[0].kind).toBe('woodcutter');
+
+    // Grow town with all buildings and adventurers
+    state.facilities.cabin = 2;
+    state.facilities.farm = 1;
+    state.facilities.mine = 1;
+    state.facilities.inn = 1;
+    state.facilities.guild = 1;
+    state.facilities.weaponShop = 1;
+    state.facilities.armorShop = 1;
+    state.facilities.arcaneLab = 1;
+    state.buffs.capBoost = 5;
+    state.resources.food = 500;
+    state.visitors.push(generateVisitor(state, state.nextEntityId++, fixedRng(0.5)));
+    state.visitors.push(generateVisitor(state, state.nextEntityId++, fixedRng(0.5)));
+    expect(recruitVisitor(state, state.visitors[0].id).ok).toBe(true);
+    expect(recruitVisitor(state, state.visitors[0].id).ok).toBe(true);
+    autoSelectBestParty(state);
+
+    syncTownSimAgents(sim, state);
+    const kinds = new Set(sim.agents.map((a) => a.kind));
+    expect(kinds.has('woodcutter')).toBe(true);
+    expect(kinds.has('farmer')).toBe(true);
+    expect(kinds.has('miner')).toBe(true);
+    expect(kinds.has('innkeeper')).toBe(true);
+    expect(kinds.has('blacksmith')).toBe(true);
+    expect(kinds.has('receptionist')).toBe(true);
+    expect(kinds.has('alchemist')).toBe(true);
+    expect(kinds.has('adventurer')).toBe(true);
+
+    // Step simulation and verify valid bounds
+    for (let i = 0; i < 60; i++) {
+      stepTownSim(sim, state, 0.1, fixedRng(0.2));
+    }
+    for (const a of sim.agents) {
+      expect(Number.isFinite(a.gx)).toBe(true);
+      expect(Number.isFinite(a.gy)).toBe(true);
+      expect(a.gx).toBeGreaterThanOrEqual(0);
+      expect(a.gx).toBeLessThanOrEqual(GRID_SIZE - 1);
+      expect(a.gy).toBeGreaterThanOrEqual(0);
+      expect(a.gy).toBeLessThanOrEqual(GRID_SIZE - 1);
+    }
+
+    // Starting dungeon sends party members walking toward dungeon gate and eventually inside
+    expect(startDungeonRun(state, fixedRng(0.2)).ok).toBe(true);
+    syncTownSimAgents(sim, state);
+    for (let i = 0; i < 200; i++) {
+      stepTownSim(sim, state, 0.1, fixedRng(0.2));
+    }
+    const partyAgents = sim.agents.filter((a) =>
+      state.partyIds.includes(a.id.replace(/^adv_/, '')),
+    );
+    expect(partyAgents.length).toBeGreaterThan(0);
+    expect(partyAgents.some((a) => a.state === 'dungeon')).toBe(true);
   });
 });
