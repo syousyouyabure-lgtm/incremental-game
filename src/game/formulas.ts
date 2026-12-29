@@ -112,7 +112,7 @@ export function getOfflineCapMinutes(state: GameState): number {
 
 export function getResourceCaps(state: GameState): ResourceBag {
   const wh = state.facilities.warehouse;
-  const mult = (1 + wh * 0.6 + wh * wh * 0.08) * (1 + state.buffs.capBoost * 0.5);
+  const mult = (1 + wh * 0.4) * (1 + state.buffs.capBoost * 0.25);
   return {
     wood: Math.floor(200 * mult),
     food: Math.floor(150 * mult),
@@ -124,48 +124,55 @@ export function getResourceCaps(state: GameState): ResourceBag {
 }
 
 export function getMythicAuraMult(state: GameState): number {
-  return Math.pow(1.75, state.buffs.mythicAura);
+  return Math.pow(1.25, state.buffs.mythicAura);
+}
+
+export function getGlobalProdMultiplier(state: GameState): number {
+  const labBonus = 1 + state.facilities.arcaneLab * 0.1;
+  const prodBuff = 1 + state.buffs.prodBoost * 0.15;
+  return labBonus * prodBuff * getMythicAuraMult(state);
+}
+
+function getAutoChopRate(state: GameState): number {
+  if (state.facilities.cabin <= 0) return 0;
+  return state.facilities.cabin * 0.1 * getGlobalProdMultiplier(state);
 }
 
 export function getAutoChopIntervalSec(state: GameState): number {
-  const cabin = state.facilities.cabin;
-  if (cabin <= 0) return Number.POSITIVE_INFINITY;
-  return 10 / cabin;
+  if (state.facilities.cabin <= 0) return Number.POSITIVE_INFINITY;
+  const rawRate = getAutoChopRate(state);
+  if (rawRate <= 5) return 1 / rawRate;
+  return 0.2;
 }
 
 export function getChopAmount(state: GameState): number {
-  const cabin = state.facilities.cabin;
-  const tapMult = 1 + state.buffs.tapBoost * 0.8;
-  const mythic = getMythicAuraMult(state);
-  const base = cabin <= 1 ? 1 : 1 + (cabin - 1) * 0.8 + Math.pow(cabin - 1, 1.35) * 0.35;
-  return Math.max(1, Math.floor(base * tapMult * mythic));
+  return Math.max(1, Math.floor((1 + state.buffs.tapBoost) * getMythicAuraMult(state)));
 }
 
 export function getAutoChopYield(state: GameState): number {
-  const labBonus = 1 + state.facilities.arcaneLab * 0.25;
-  const prodBuff = 1 + state.buffs.prodBoost * 0.35;
-  return Math.max(1, Math.floor(getChopAmount(state) * labBonus * prodBuff));
+  if (state.facilities.cabin <= 0) return 0;
+  const rawRate = getAutoChopRate(state);
+  if (rawRate <= 5) return 1;
+  return rawRate * 0.2;
 }
 
 export function getProductionRates(state: GameState): ResourceBag {
   const f = state.facilities;
-  const labBonus = 1 + f.arcaneLab * 0.25;
-  const prodBuff = 1 + state.buffs.prodBoost * 0.35;
+  const globalMult = getGlobalProdMultiplier(state);
   const mythic = getMythicAuraMult(state);
-  const globalMult = labBonus * prodBuff * mythic;
 
   const woodRate = f.cabin > 0 ? getAutoChopYield(state) / getAutoChopIntervalSec(state) : 0;
-  const foodBase = f.farm > 0 ? f.farm * 2.0 * (1 + f.farm * 0.08) : 0;
-  const stoneBase = f.mine > 0 ? f.mine * 1.4 * (1 + f.mine * 0.07) : 0;
-  const ironBase = f.mine > 0 ? f.mine * 0.75 * (1 + f.mine * 0.06) : 0;
-  const crystalBase = f.arcaneLab > 0 ? f.arcaneLab * 0.25 * (1 + f.arcaneLab * 0.1) : 0;
+  const foodBase = f.farm * 0.25;
+  const stoneBase = f.mine * 0.15;
+  const ironBase = f.mine * 0.08;
+  const crystalBase = f.arcaneLab * 0.05;
 
   return {
     wood: woodRate,
     food: foodBase * globalMult,
     stone: stoneBase * globalMult,
     iron: ironBase * globalMult,
-    crystal: crystalBase * (1 + state.buffs.prodBoost * 0.25) * mythic,
+    crystal: crystalBase * (1 + state.buffs.prodBoost * 0.1) * mythic,
     treasure: 0,
   };
 }
@@ -177,12 +184,12 @@ export function getRosterCapacity(state: GameState): number {
 
 export function getVisitorIntervalSec(state: GameState): number {
   if (state.facilities.inn <= 0) return Number.POSITIVE_INFINITY;
-  return Math.max(6, 28 - state.facilities.inn * 2.2 - state.buffs.innSpeed * 2.5);
+  return Math.max(8, 30 - state.facilities.inn * 2.0 - state.buffs.innSpeed * 2.0);
 }
 
 export function getSummonFoodCost(state: GameState): number {
   const score = getTownScore(state);
-  return Math.max(15, Math.floor(20 + score * 2.2));
+  return Math.max(10, Math.floor(12 + score * 0.8));
 }
 
 export function getPartyCapacity(state: GameState): number {
@@ -190,17 +197,17 @@ export function getPartyCapacity(state: GameState): number {
 }
 
 export function getWeaponMultiplier(state: GameState): number {
-  const synergy = 1 + state.buffs.shopSynergy * 0.3;
-  return 1 + state.facilities.weaponShop * 0.22 * synergy;
+  const synergy = 1 + state.buffs.shopSynergy * 0.15;
+  return 1 + state.facilities.weaponShop * 0.1 * synergy;
 }
 
 export function getArmorMultiplier(state: GameState): number {
-  const synergy = 1 + state.buffs.shopSynergy * 0.3;
-  return 1 + state.facilities.armorShop * 0.24 * synergy;
+  const synergy = 1 + state.buffs.shopSynergy * 0.15;
+  return 1 + state.facilities.armorShop * 0.1 * synergy;
 }
 
 export function getAdventurerBuffMultiplier(state: GameState): number {
-  return (1 + state.buffs.adventurerPower * 0.25) * getMythicAuraMult(state);
+  return (1 + state.buffs.adventurerPower * 0.12) * getMythicAuraMult(state);
 }
 
 export function getAdventurerEffectiveStats(
@@ -214,7 +221,7 @@ export function getAdventurerEffectiveStats(
     hp: Math.max(1, Math.round(adv.baseStats.hp * defShop * buffMult)),
     atk: Math.max(1, Math.round(adv.baseStats.atk * atkShop * buffMult)),
     def: Math.max(0, Math.round(adv.baseStats.def * defShop * buffMult)),
-    spd: Number((adv.baseStats.spd * (1 + state.buffs.adventurerPower * 0.05)).toFixed(2)),
+    spd: Number((adv.baseStats.spd * (1 + state.buffs.adventurerPower * 0.03)).toFixed(2)),
   };
 }
 
@@ -225,8 +232,8 @@ export function getAdventurerEffectivePower(adv: Adventurer, state: GameState): 
 
 export function getVisitorBaseScale(state: GameState): number {
   const score = getTownScore(state);
-  const grand = Math.pow(1.65, state.buffs.grandEmpire);
-  return Math.pow(1.06, score) * (1 + 0.12 * score) * grand;
+  const grand = Math.pow(1.25, state.buffs.grandEmpire);
+  return (1 + 0.08 * score + (Math.pow(1.022, score) - 1) * 0.6) * grand;
 }
 
 function gradeFromAvgRoll(avg: number): AdventurerGrade {
@@ -251,8 +258,8 @@ export function generateVisitor(
   const name = pick(ADVENTURER_NAMES);
   const trait = pick(ADVENTURER_TRAITS);
 
-  const minRoll = 0.78 + state.buffs.eliteVisitor * 0.06;
-  const maxRoll = 1.32 + state.buffs.eliteVisitor * 0.1;
+  const minRoll = 0.8 + state.buffs.eliteVisitor * 0.03;
+  const maxRoll = 1.26 + state.buffs.eliteVisitor * 0.05;
   const roll = () => minRoll + rng() * (maxRoll - minRoll);
 
   const rHp = roll();
@@ -291,18 +298,18 @@ export function getBuffCost(id: BuffId, level: number): number {
 
 export function getExpeditionFoodCost(state: GameState, partyCount?: number): number {
   const count = partyCount ?? Math.max(1, state.partyIds.length);
-  const efficiency = Math.pow(0.88, state.buffs.foodEfficiency);
-  const guildDiscount = Math.max(0.65, 1 - Math.max(0, state.facilities.guild - 1) * 0.04);
-  return Math.max(5, Math.round((16 + count * 9) * efficiency * guildDiscount));
+  const efficiency = Math.pow(0.92, state.buffs.foodEfficiency);
+  const guildDiscount = Math.max(0.7, 1 - Math.max(0, state.facilities.guild - 1) * 0.03);
+  return Math.max(5, Math.round((10 + count * 5) * efficiency * guildDiscount));
 }
 
 export function getPartyTreasureBonus(state: GameState): number {
-  let bonus = 1 + state.buffs.treasureMult * 0.4;
+  let bonus = 1 + state.buffs.treasureMult * 0.15;
   bonus *= getMythicAuraMult(state);
   const party = state.roster.filter((a) => state.partyIds.includes(a.id));
   let rogueAdd = 0;
   for (const member of party) {
-    if (member.job === 'rogue') rogueAdd += 0.18;
+    if (member.job === 'rogue') rogueAdd += 0.12;
     const tBonus = member.trait?.mult?.treasure;
     if (tBonus) rogueAdd += tBonus;
   }
@@ -310,14 +317,14 @@ export function getPartyTreasureBonus(state: GameState): number {
 }
 
 export function getFloorBaseTreasure(floor: number): number {
-  return Math.floor(8 * Math.pow(1.22, floor - 1) * (1 + 0.22 * floor));
+  return Math.max(2, Math.floor(2 * Math.pow(1.15, floor - 1) * (1 + 0.1 * floor)));
 }
 
 export function getFloorBaseCrystal(floor: number): number {
-  if (floor < 2) return 0;
-  return Math.max(1, Math.floor(0.9 * Math.pow(1.13, floor - 2)));
+  if (floor < 3) return 0;
+  return Math.max(1, Math.floor(0.8 * Math.pow(1.1, floor - 3)));
 }
 
 export function getDungeonSpeedMultiplier(state: GameState): number {
-  return (1 + state.buffs.dungeonSpeed * 0.25) * (1 + Math.max(0, state.facilities.guild - 1) * 0.06);
+  return (1 + state.buffs.dungeonSpeed * 0.15) * (1 + Math.max(0, state.facilities.guild - 1) * 0.04);
 }

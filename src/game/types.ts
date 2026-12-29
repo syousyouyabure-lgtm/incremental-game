@@ -104,6 +104,7 @@ export interface DungeonRoom {
   treasureBonus: number;
   crystalBonus: number;
   healRatio: number;
+  turnCount?: number;
 }
 
 export interface DungeonBiome {

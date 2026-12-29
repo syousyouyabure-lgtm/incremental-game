@@ -51,9 +51,9 @@ function getFacilityEffectLabel(id: FacilityId, state: GameState): string {
     case 'armorShop':
       return `全HP/DEF ×${getArmorMultiplier(state).toFixed(2)}`;
     case 'guild':
-      return lv > 0 ? `無限迷宮解放済み（進行速度+${(lv - 1) * 6}%）` : 'Lv1で無限迷宮を解放！';
+      return lv > 0 ? `無限迷宮解放済み（進行速度+${(lv - 1) * 4}%）` : 'Lv1で無限迷宮を解放！';
     case 'arcaneLab':
-      return lv > 0 ? `全資源生産 +${lv * 25}%` : '魔晶石と全生産を大幅強化';
+      return lv > 0 ? `全資源生産 +${lv * 10}%` : '魔晶石と全生産を少し強化';
   }
 }
 

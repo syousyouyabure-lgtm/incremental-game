@@ -154,7 +154,7 @@ export function syncUnlocks(state: GameState): void {
 
   if (f.cabin >= 1 || e.wood >= 25) u.facilities.warehouse = true;
   if (f.cabin >= 1 || f.farm >= 1) u.facilities.clocktower = true;
-  if (f.cabin >= 2 || e.wood >= 75) u.facilities.mine = true;
+  if (f.cabin >= 2 || e.wood >= 50) u.facilities.mine = true;
   if (f.cabin >= 2 || f.warehouse >= 1 || f.mine >= 1) u.buyModes = true;
 
   if (f.mine >= 1 || e.stone >= 10) {

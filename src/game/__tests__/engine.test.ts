@@ -17,12 +17,14 @@ import {
   getAutoChopIntervalSec,
   getAutoChopYield,
   getBuffCost,
+  getChopAmount,
   getExpeditionFoodCost,
   getOfflineCapMinutes,
   getPartyCapacity,
   getProductionRates,
   getTotalWorkers,
   getTownScore,
+  getVisitorBaseScale,
   getWeaponMultiplier,
 } from '../formulas.ts';
 import { exportSaveString, importSaveString } from '../storage.ts';
@@ -54,14 +56,16 @@ describe('core game engine rules', () => {
     expect(state.resources.wood).toBe(1);
   });
 
-  it('starts discrete auto-chopping at 10s/chop from cabin Lv.1 and speeds up with upgrades', () => {
+  it('starts discrete auto-chopping at 10s/chop from cabin Lv.1 and speeds up without boosting tap', () => {
     const state = createInitialState(1000);
+    expect(getChopAmount(state)).toBe(1);
     for (let i = 0; i < 10; i++) {
       chopTree(state);
     }
     expect(state.resources.wood).toBe(10);
     expect(upgradeFacility(state, 'cabin', 1).ok).toBe(true);
     expect(state.resources.wood).toBe(0);
+    expect(getChopAmount(state)).toBe(1);
     expect(getAutoChopIntervalSec(state)).toBe(10);
     expect(getAutoChopYield(state)).toBe(1);
     expect(getProductionRates(state).wood).toBeCloseTo(0.1, 5);
@@ -74,17 +78,23 @@ describe('core game engine rules', () => {
     expect(state.resources.wood).toBe(1);
     expect(state.autoChopCount).toBe(1);
 
-    // Upgrade to cabin Lv.2 -> 5s interval with higher yield
+    // Upgrade to cabin Lv.2 -> 5s interval, still +1 yield and +1 manual tap
     state.resources.wood = 100;
     expect(upgradeFacility(state, 'cabin', 1).ok).toBe(true);
+    expect(getChopAmount(state)).toBe(1);
     expect(getAutoChopIntervalSec(state)).toBe(5);
-    const lv2Yield = getAutoChopYield(state);
-    expect(lv2Yield).toBeGreaterThanOrEqual(2);
+    expect(getAutoChopYield(state)).toBe(1);
+    expect(getProductionRates(state).wood).toBeCloseTo(0.2, 5);
     state.resources.wood = 0;
     state.autoChopTimer = 0;
     tickGame(state, 5.1, fixedRng());
-    expect(state.resources.wood).toBe(lv2Yield);
+    expect(state.resources.wood).toBe(1);
     expect(state.autoChopCount).toBe(2);
+
+    // Tap amount only rises via tapBoost buff
+    state.resources.treasure = 20;
+    expect(buyBuff(state, 'tapBoost').ok).toBe(true);
+    expect(getChopAmount(state)).toBe(2);
   });
 
   it('grants zero offline progress at clocktower Lv 0 and scales 15m -> 30m -> 60m', () => {
@@ -127,23 +137,25 @@ describe('core game engine rules', () => {
     state.facilities.inn = 1;
     const earlyVisitor = generateVisitor(state, 1, fixedRng(0.5));
 
-    // Grow town significantly
+    // Grow town significantly (grounded Town Score ~39)
     state.facilities.cabin = 5;
     state.facilities.farm = 5;
     state.facilities.mine = 4;
     state.facilities.weaponShop = 3;
     state.facilities.armorShop = 3;
     expect(getTownScore(state)).toBeGreaterThan(earlyVisitor.arrivedTownScore);
+    // Grounded visitor scaling (no explosive early multiplier)
+    expect(getVisitorBaseScale(state)).toBeLessThan(6);
 
     const lateVisitor = generateVisitor(state, 2, fixedRng(0.5));
     expect(lateVisitor.baseStats.hp).toBeGreaterThan(earlyVisitor.baseStats.hp);
     expect(lateVisitor.baseStats.atk).toBeGreaterThan(earlyVisitor.baseStats.atk);
 
-    // Shop multipliers boost everyone, multiplying larger base stats even more
+    // Shop multipliers scale at +10%/Lv and apply globally
     const wMult = getWeaponMultiplier(state);
     const aMult = getArmorMultiplier(state);
-    expect(wMult).toBeGreaterThan(1);
-    expect(aMult).toBeGreaterThan(1);
+    expect(wMult).toBeCloseTo(1.3, 5);
+    expect(aMult).toBeCloseTo(1.3, 5);
 
     const earlyBoosted = getAdventurerEffectiveStats(earlyVisitor, state);
     const lateBoosted = getAdventurerEffectiveStats(lateVisitor, state);

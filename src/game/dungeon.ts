@@ -44,7 +44,7 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
   const biomeIndex = Math.floor((floorNumber - 1) / 5) % DUNGEON_BIOMES.length;
   const biome = DUNGEON_BIOMES[biomeIndex];
   const isBossFloor = floorNumber % 5 === 0;
-  const scale = Math.pow(1.24, floorNumber - 1) * (1 + 0.14 * (floorNumber - 1));
+  const scale = Math.pow(1.14, floorNumber - 1) * (1 + 0.06 * (floorNumber - 1));
   const baseTreasure = getFloorBaseTreasure(floorNumber);
   const baseCrystal = getFloorBaseCrystal(floorNumber);
 
@@ -53,9 +53,9 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
     const pool = isBoss ? BOSS_NAMES : GOBLIN_NAMES;
     const baseName = pool[Math.floor(rng() * pool.length)];
     const jitter = 0.92 + rng() * 0.18;
-    const hp = Math.max(12, Math.round((isBoss ? 110 : 42) * scale * jitter));
-    const atk = Math.max(3, Math.round((isBoss ? 14.5 : 9.4) * scale * jitter));
-    const def = Math.max(1, Math.round((isBoss ? 5.2 : 3.0) * scale * jitter));
+    const hp = Math.max(10, Math.round((isBoss ? 76 : 26) * scale * jitter));
+    const atk = Math.max(2, Math.round((isBoss ? 10.5 : 6.8) * scale * jitter));
+    const def = Math.max(1, Math.round((isBoss ? 3.2 : 1.8) * scale * jitter));
     const spd = Number(((isBoss ? 1.0 : 0.92) + rng() * 0.16).toFixed(2));
     return {
       id: `f${floorNumber}_e${idx}`,
@@ -68,7 +68,7 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
       def,
       spd,
       treasure: Math.max(1, Math.floor(baseTreasure * (isBoss ? 1.15 : 0.25))),
-      crystal: isBoss ? Math.max(1, baseCrystal) : 0,
+      crystal: isBoss && floorNumber >= 3 ? Math.max(1, baseCrystal) : 0,
       flashTimer: 0,
     };
   };
@@ -84,8 +84,9 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
         cleared: false,
         enemies: [makeEnemy(i * 10, true)],
         treasureBonus: Math.floor(baseTreasure * 0.5),
-        crystalBonus: Math.max(1, baseCrystal),
+        crystalBonus: floorNumber >= 3 ? Math.max(1, baseCrystal) : 0,
         healRatio: 0,
+        turnCount: 0,
       });
       continue;
     }
@@ -99,8 +100,9 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
           cleared: false,
           enemies: [],
           treasureBonus: Math.max(2, Math.floor(baseTreasure * 0.45)),
-          crystalBonus: floorNumber >= 2 && rng() < 0.5 ? Math.max(1, Math.ceil(baseCrystal * 0.6)) : 0,
+          crystalBonus: floorNumber >= 3 && rng() < 0.5 ? Math.max(1, Math.ceil(baseCrystal * 0.6)) : 0,
           healRatio: 0,
+          turnCount: 0,
         });
         continue;
       }
@@ -113,6 +115,7 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
           treasureBonus: 0,
           crystalBonus: 0,
           healRatio: 0.38,
+          turnCount: 0,
         });
         continue;
       }
@@ -128,6 +131,7 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
       treasureBonus: 0,
       crystalBonus: 0,
       healRatio: 0,
+      turnCount: 0,
     });
   }
 
@@ -279,7 +283,7 @@ function resolveTurn(state: GameState, rng: RngFn): void {
   if (!floor) return;
   const room = floor.rooms[floor.currentRoomIndex];
   const treasureMult = getPartyTreasureBonus(state);
-  const crystalMult = 1 + state.buffs.crystalFinder * 0.5;
+  const crystalMult = 1 + state.buffs.crystalFinder * 0.25;
 
   if (room.type === 'treasure') {
     const tr = Math.max(1, Math.floor(room.treasureBonus * treasureMult));
@@ -320,18 +324,21 @@ function resolveTurn(state: GameState, rng: RngFn): void {
     return;
   }
 
+  room.turnCount = (room.turnCount ?? 0) + 1;
+  const turn = room.turnCount;
+
   // Party actions (faster units strike naturally)
   let totalDealt = 0;
   for (const unit of aliveUnits) {
     const currentEnemies = room.enemies.filter((e) => e.hp > 0);
     if (currentEnemies.length === 0) break;
 
-    if (unit.job === 'cleric') {
+    if (unit.job === 'cleric' && turn % 2 === 1) {
       const injured = aliveUnits
         .filter((u) => u.hp > 0 && u.hp < u.maxHp * 0.72)
         .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (injured) {
-        const heal = Math.max(5, Math.round(unit.atk * 1.9 + injured.maxHp * 0.14));
+        const heal = Math.max(4, Math.round(unit.atk * 1.3 + injured.maxHp * 0.1));
         injured.hp = Math.min(injured.maxHp, injured.hp + heal);
         pushFloat(state, 'party', `+${heal}`, '#7BE495');
         continue;
@@ -386,7 +393,11 @@ function resolveTurn(state: GameState, rng: RngFn): void {
     return;
   }
 
-  // Enemy counter-attacks
+  // Enemy counter-attacks (enrage from turn 15 prevents infinite stalemates)
+  if (turn === 15) {
+    pushLog(state, `${floor.floor}F 長期戦！敵が狂暴化した！`);
+  }
+  const enrageMult = turn >= 15 ? 1 + (turn - 14) * 0.2 : 1;
   let totalTaken = 0;
   for (const enemy of stillAlive) {
     const targets = state.dungeon.units.filter((u) => u.hp > 0);
@@ -398,7 +409,7 @@ function resolveTurn(state: GameState, rng: RngFn): void {
     if (warriors.length > 0 && rng() < 0.6) {
       target = warriors[Math.floor(rng() * warriors.length)];
     }
-    let dmg = calcDamage(enemy.atk, target.def);
+    let dmg = calcDamage(enemy.atk * enrageMult, target.def);
     if (target.job === 'warrior') {
       dmg = Math.max(1, Math.round(dmg * 0.85));
     }
@@ -427,7 +438,7 @@ function advanceRoomOrFloor(state: GameState, rng: RngFn): void {
 
   // Floor cleared! Move pending rewards into securedRewards + floor clear bonus.
   const treasureMult = getPartyTreasureBonus(state);
-  const crystalMult = 1 + state.buffs.crystalFinder * 0.5;
+  const crystalMult = 1 + state.buffs.crystalFinder * 0.25;
   const clearTreasure = Math.max(
     1,
     Math.floor(getFloorBaseTreasure(floor.floor) * 0.55 * treasureMult),
