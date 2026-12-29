@@ -8,7 +8,7 @@
 
 1. 初回のみコマンドプロンプトで以下を実行し、`C:\Users\reduj\Git\incremental-game` にクローンします。
    ```bat
-   mkdir "C:\Users\reduj\Git" 2>nul && cd /d "C:\Users\reduj\Git" && git clone https://github.com/syousyouyabure-lgtm/incremental-game.git
+   (if not exist "C:\Users\reduj\Git" mkdir "C:\Users\reduj\Git") & cd /d "C:\Users\reduj\Git" && git clone https://github.com/syousyouyabure-lgtm/incremental-game.git
    ```
 2. 以降は `C:\Users\reduj\Git\incremental-game\start.bat` をダブルクリックするだけで起動できます。
    - 起動時に `git pull --ff-only` で最新版を自動確認（`package.json` / `package-lock.json` 更新時や初回のみ自動で `npm install`）
