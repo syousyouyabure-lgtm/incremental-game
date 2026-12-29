@@ -237,7 +237,7 @@ export function getAdventurerEffectivePower(adv: Adventurer, state: GameState): 
 export function getVisitorBaseScale(state: GameState): number {
   const score = getTownScore(state);
   const grand = Math.pow(1.25, state.buffs.grandEmpire);
-  return (1 + 0.08 * score + (Math.pow(1.022, score) - 1) * 0.6) * grand;
+  return (1 + 0.055 * score + (Math.pow(1.019, score) - 1) * 0.5) * grand;
 }
 
 function gradeFromAvgRoll(avg: number): AdventurerGrade {
@@ -321,7 +321,7 @@ export function getPartyTreasureBonus(state: GameState): number {
 }
 
 export function getFloorBaseTreasure(floor: number): number {
-  return Math.max(2, Math.floor(2 * Math.pow(1.15, floor - 1) * (1 + 0.1 * floor)));
+  return Math.max(1, Math.floor(1.1 * Math.pow(1.2, floor - 1) + 0.15 * floor));
 }
 
 export function getFloorBaseCrystal(floor: number): number {

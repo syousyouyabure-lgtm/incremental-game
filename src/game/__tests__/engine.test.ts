@@ -222,6 +222,8 @@ describe('core game engine rules', () => {
     expect(res.outcome).toBe('wipe');
     expect(res.clearedFloor).toBe(res.endedFloor - 1);
     expect(res.clearedFloor).toBeGreaterThanOrEqual(1);
+    expect(res.endedFloor).toBeLessThanOrEqual(5);
+    expect(res.secured.treasure).toBeLessThanOrEqual(12);
     expect(state.resources.treasure).toBe(res.secured.treasure);
     expect(state.totalEarned.treasure).toBe(res.secured.treasure);
     expect(state.resources.treasure).toBeGreaterThan(0);

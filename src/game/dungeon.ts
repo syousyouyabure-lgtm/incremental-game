@@ -54,7 +54,7 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
   const biomeIndex = Math.floor((floorNumber - 1) / 5) % DUNGEON_BIOMES.length;
   const biome = DUNGEON_BIOMES[biomeIndex];
   const isBossFloor = floorNumber % 5 === 0;
-  const scale = Math.pow(1.14, floorNumber - 1) * (1 + 0.06 * (floorNumber - 1));
+  const scale = Math.pow(1.2, floorNumber - 1) * (1 + 0.08 * (floorNumber - 1));
   const baseTreasure = getFloorBaseTreasure(floorNumber);
   const baseCrystal = getFloorBaseCrystal(floorNumber);
 
@@ -63,9 +63,9 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
     const pool = isBoss ? BOSS_NAMES : GOBLIN_NAMES;
     const baseName = pool[Math.floor(rng() * pool.length)];
     const jitter = 0.92 + rng() * 0.18;
-    const hp = Math.max(10, Math.round((isBoss ? 76 : 26) * scale * jitter));
-    const atk = Math.max(2, Math.round((isBoss ? 10.5 : 6.8) * scale * jitter));
-    const def = Math.max(1, Math.round((isBoss ? 3.2 : 1.8) * scale * jitter));
+    const hp = Math.max(12, Math.round((isBoss ? 112 : 36) * scale * jitter));
+    const atk = Math.max(3, Math.round((isBoss ? 14.5 : 9.2) * scale * jitter));
+    const def = Math.max(1, Math.round((isBoss ? 4.5 : 2.5) * scale * jitter));
     const spd = Number(((isBoss ? 1.0 : 0.92) + rng() * 0.16).toFixed(2));
     return {
       id: `f${floorNumber}_e${idx}`,
@@ -77,7 +77,7 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
       atk,
       def,
       spd,
-      treasure: Math.max(1, Math.floor(baseTreasure * (isBoss ? 1.15 : 0.25))),
+      treasure: isBoss ? Math.max(1, Math.floor(baseTreasure * 0.9)) : Math.floor(baseTreasure * 0.2),
       crystal: isBoss && floorNumber >= 3 ? Math.max(1, baseCrystal) : 0,
       flashTimer: 0,
       attackTimer: 0,
@@ -95,7 +95,7 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
         type: 'boss',
         cleared: false,
         enemies: [makeEnemy(i * 10, true)],
-        treasureBonus: Math.floor(baseTreasure * 0.5),
+        treasureBonus: Math.max(1, Math.floor(baseTreasure * 0.6)),
         crystalBonus: floorNumber >= 3 ? Math.max(1, baseCrystal) : 0,
         healRatio: 0,
         turnCount: 0,
@@ -111,7 +111,7 @@ export function generateFloor(floorNumber: number, rng: RngFn = Math.random): Du
           type: 'treasure',
           cleared: false,
           enemies: [],
-          treasureBonus: Math.max(2, Math.floor(baseTreasure * 0.45)),
+          treasureBonus: Math.max(1, Math.floor(baseTreasure * 0.45)),
           crystalBonus: floorNumber >= 3 && rng() < 0.5 ? Math.max(1, Math.ceil(baseCrystal * 0.6)) : 0,
           healRatio: 0,
           turnCount: 0,
