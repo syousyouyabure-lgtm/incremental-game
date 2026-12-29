@@ -30,17 +30,22 @@ interface TownSceneProps {
   hasOverlay: boolean;
 }
 
+const CHAR_SPRITES = [
+  'sprites/woodcutter.png',
+  'sprites/farmer.png',
+  'sprites/miner.png',
+  'sprites/innkeeper.png',
+  'sprites/blacksmith.png',
+  'sprites/receptionist.png',
+  'sprites/alchemist.png',
+  ...JOB_ORDER.map((j) => JOBS[j].sprite),
+];
+
 const PRELOAD_SPRITES = Array.from(
   new Set([
     ...TOWN_BUILDINGS.map((b) => b.sprite),
-    'sprites/woodcutter.png',
-    'sprites/farmer.png',
-    'sprites/miner.png',
-    'sprites/innkeeper.png',
-    'sprites/blacksmith.png',
-    'sprites/receptionist.png',
-    'sprites/alchemist.png',
-    ...JOB_ORDER.map((j) => JOBS[j].sprite),
+    ...CHAR_SPRITES,
+    ...CHAR_SPRITES.map((s) => s.replace(/\.png$/, '_sheet.png')),
   ]),
 );
 
@@ -651,25 +656,39 @@ function drawAgent(
 ): void {
   const wp = isoToWorld(agent.gx, agent.gy);
   const sp = toScreen(wp.x, wp.y);
-  const size = 34 * zoom;
-  const hop = agent.state === 'walk' ? Math.abs(Math.sin(agent.walkPhase)) * 3.5 * zoom : 0;
+  const size = 28 * zoom;
+  const hop = agent.animFrame === 1 || agent.animFrame === 2 ? 1.5 * zoom : 0;
 
   // Ground shadow
   ctx.fillStyle = 'rgba(26, 48, 20, 0.34)';
   ctx.beginPath();
-  ctx.ellipse(sp.x, sp.y + 1 * zoom, 8 * zoom, 3.6 * zoom, 0, 0, Math.PI * 2);
+  ctx.ellipse(sp.x, sp.y + 1 * zoom, 7 * zoom, 3 * zoom, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const img = sprites.get(agent.sprite);
-  if (img && img.complete && img.naturalWidth > 0) {
+  ctx.imageSmoothingEnabled = false;
+  const sheetImg = sprites.get(agent.sheet);
+  const fallbackImg = sprites.get(agent.sprite);
+  if (sheetImg && sheetImg.complete && sheetImg.naturalWidth >= 80) {
     ctx.save();
     ctx.translate(sp.x, sp.y - hop);
-    if (agent.actionFlash > 0) {
-      const swing = Math.sin((agent.actionFlash / 0.28) * Math.PI * 2) * 0.22;
-      ctx.rotate(swing * agent.facing);
-    }
     ctx.scale(agent.facing, 1);
-    ctx.drawImage(img, -size / 2, -size + 2 * zoom, size, size);
+    ctx.drawImage(
+      sheetImg,
+      agent.animFrame * 16,
+      0,
+      16,
+      16,
+      -size / 2,
+      -size + 2 * zoom,
+      size,
+      size,
+    );
+    ctx.restore();
+  } else if (fallbackImg && fallbackImg.complete && fallbackImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.translate(sp.x, sp.y - hop);
+    ctx.scale(agent.facing, 1);
+    ctx.drawImage(fallbackImg, -size / 2, -size + 2 * zoom, size, size);
     ctx.restore();
   }
 

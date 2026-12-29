@@ -61,6 +61,7 @@ export interface TownAgent {
   id: string;
   kind: TownAgentKind;
   sprite: string;
+  sheet: string;
   label?: string;
   gx: number;
   gy: number;
@@ -69,12 +70,18 @@ export interface TownAgent {
   state: 'idle' | 'walk' | 'work' | 'dungeon';
   timer: number;
   walkPhase: number;
+  workPhase: number;
+  animFrame: 0 | 1 | 2 | 3 | 4;
   home: TileCoord;
   workSpot: TileCoord;
   speed: number;
   emote: string | null;
   emoteTimer: number;
   actionFlash: number;
+}
+
+export function spriteToSheet(sprite: string): string {
+  return sprite.replace(/\.png$/, '_sheet.png');
 }
 
 export interface TownParticle {
@@ -700,6 +707,7 @@ export function syncTownSimAgents(sim: TownSimState, state: GameState): void {
     const prev = existing.get(spec.id);
     if (prev) {
       prev.sprite = spec.sprite;
+      prev.sheet = spriteToSheet(spec.sprite);
       prev.label = spec.label;
       prev.home = spec.home;
       prev.workSpot = spec.workSpot;
@@ -741,6 +749,7 @@ export function syncTownSimAgents(sim: TownSimState, state: GameState): void {
       id: spec.id,
       kind: spec.kind,
       sprite: spec.sprite,
+      sheet: spriteToSheet(spec.sprite),
       label: spec.label,
       gx: startX,
       gy: startY,
@@ -748,7 +757,9 @@ export function syncTownSimAgents(sim: TownSimState, state: GameState): void {
       facing: 1,
       state: spec.inDungeon ? 'dungeon' : 'idle',
       timer: 0.4 + Math.random() * 1.6,
-      walkPhase: Math.random() * Math.PI * 2,
+      walkPhase: Math.random() * 4,
+      workPhase: Math.random() * 0.85,
+      animFrame: 0,
       home: spec.home,
       workSpot: spec.workSpot,
       speed: spec.speed,
@@ -873,11 +884,22 @@ export function triggerTreeChopEffect(
   if (sim.floatingTexts.length > 16) {
     sim.floatingTexts = sim.floatingTexts.slice(-16);
   }
-  // Swing nearby woodcutters.
+  // Swing nearby woodcutters (always swing woodcutter_0 if none are nearby).
+  let swungAny = false;
   for (const a of sim.agents) {
     if (a.kind === 'woodcutter' && Math.hypot(a.gx - tree.gx, a.gy - tree.gy) < 2.2) {
-      a.actionFlash = 0.28;
+      a.actionFlash = 0.34;
+      a.animFrame = 3;
       a.facing = a.gx <= tree.gx ? 1 : -1;
+      swungAny = true;
+    }
+  }
+  if (!swungAny) {
+    const primary = sim.agents.find((a) => a.id === 'woodcutter_0');
+    if (primary) {
+      primary.actionFlash = 0.34;
+      primary.animFrame = 3;
+      primary.facing = primary.gx <= tree.gx ? 1 : -1;
     }
   }
 }
@@ -903,6 +925,74 @@ export function triggerBuildingTapEffect(
   if (sim.floatingTexts.length > 16) {
     sim.floatingTexts = sim.floatingTexts.slice(-16);
   }
+}
+
+const WALK_CYCLE: ReadonlyArray<0 | 1 | 2> = [1, 0, 2, 0];
+
+function emitWorkParticles(
+  sim: TownSimState,
+  agent: TownAgent,
+  rng: RngFn,
+): void {
+  const wp = isoToWorld(agent.gx, agent.gy);
+  const ox = wp.x + agent.facing * 10;
+  const oy = wp.y - 10;
+  switch (agent.kind) {
+    case 'woodcutter': {
+      const tree = TOWN_BUILDING_MAP.tree;
+      if (Math.hypot(agent.gx - tree.gx, agent.gy - tree.gy) < 2.2) {
+        pushParticles(sim, ox, oy, 2, ['#b87d3b', '#8c5a2b'], rng);
+      }
+      return;
+    }
+    case 'miner':
+    case 'blacksmith':
+      pushParticles(sim, ox, oy, 2, ['#ffd970', '#ff8c38'], rng);
+      return;
+    case 'farmer':
+      pushParticles(sim, ox, oy + 4, 2, ['#8c5a2b', '#7ad45e'], rng);
+      return;
+    case 'alchemist':
+      pushParticles(sim, ox, oy - 4, 2, ['#6cf5f0', '#b8fffa'], rng);
+      return;
+    default:
+      return;
+  }
+}
+
+function updateAgentAnimFrame(
+  sim: TownSimState,
+  agent: TownAgent,
+  dt: number,
+  rng: RngFn,
+): void {
+  if (agent.actionFlash > 0) {
+    agent.animFrame = agent.actionFlash > 0.19 ? 3 : 4;
+    return;
+  }
+  if (agent.state === 'walk') {
+    agent.animFrame = WALK_CYCLE[Math.floor(agent.walkPhase) % 4];
+    return;
+  }
+  if (agent.state === 'work') {
+    if (agent.kind === 'adventurer') {
+      if (agent.emoteTimer > 0.6) {
+        agent.workPhase = (agent.workPhase + dt) % 0.85;
+        agent.animFrame = agent.workPhase < 0.3 ? 0 : agent.workPhase < 0.55 ? 3 : 4;
+      } else {
+        agent.animFrame = 0;
+      }
+      return;
+    }
+    const prev = agent.workPhase;
+    agent.workPhase = (agent.workPhase + dt) % 0.85;
+    if (prev < 0.55 && agent.workPhase >= 0.55) {
+      emitWorkParticles(sim, agent, rng);
+    }
+    agent.animFrame = agent.workPhase < 0.3 ? 0 : agent.workPhase < 0.55 ? 3 : 4;
+    return;
+  }
+  agent.animFrame = 0;
 }
 
 export function stepTownSim(
@@ -955,7 +1045,7 @@ export function stepTownSim(
       if (Math.abs(screenDx) > 0.01) {
         agent.facing = screenDx >= 0 ? 1 : -1;
       }
-      agent.walkPhase += dt * 10;
+      agent.walkPhase += dt * 7.5;
 
       if (dist <= step) {
         agent.gx = target.x;
@@ -972,6 +1062,7 @@ export function stepTownSim(
             agent.emote = null;
           } else {
             agent.state = 'work';
+            agent.workPhase = 0;
             agent.timer = 1.6 + rng() * 2.4;
             if (rng() < 0.65) {
               agent.emote = getEmoteForAgent(agent, rng);
@@ -990,6 +1081,7 @@ export function stepTownSim(
         agent.state = 'idle';
         agent.facing = 1;
         agent.timer = 1.5;
+        updateAgentAnimFrame(sim, agent, dt, rng);
         continue;
       }
       if (agent.timer <= 0) {
@@ -1004,6 +1096,8 @@ export function stepTownSim(
         }
       }
     }
+
+    updateAgentAnimFrame(sim, agent, dt, rng);
 
     // Safety clamp within grid bounds
     agent.gx = Math.max(0, Math.min(GRID_SIZE - 1, agent.gx));

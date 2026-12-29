@@ -131,9 +131,10 @@
 
 ## 8. ドット絵アセット仕様
 
-- `public/sprites/` に背景透過 PNG 計32枚を配置（`image-rendering: pixelated` / Canvas 2D `imageSmoothingEnabled = false` で表示）：
+- `public/sprites/` に背景透過 PNG 計44枚（単体32枚＋アニメシート12枚）を配置（`image-rendering: pixelated` / Canvas 2D `imageSmoothingEnabled = false` で表示）：
   - 建物・木・迷宮入口（`64×64`）: `tree`, `cabin`, `farm`, `warehouse`, `clocktower`, `mine`, `inn`, `weapon_shop`, `armor_shop`, `guild`, `arcane_lab`, `dungeon_gate`
-  - 住民・冒険者・敵（`32×32`）: `woodcutter`, `farmer`, `miner`, `innkeeper`, `blacksmith`, `receptionist`, `alchemist`, `warrior`, `swordsman`, `cleric`, `rogue`, `mage`, `enemy_goblin`, `enemy_boss`
+  - 住民・冒険者（`16×16` カイロソフト風ドット＋5コマ横並びアニメシート `*_sheet.png` `80×16`：待機 / 歩行1 / 歩行2 / 振り上げ / 振り下ろし）: `woodcutter`, `farmer`, `miner`, `innkeeper`, `blacksmith`, `receptionist`, `alchemist`, `warrior`, `swordsman`, `cleric`, `rogue`, `mage`
+  - 敵（`32×32`）: `enemy_goblin`, `enemy_boss`
   - 資源・宝物アイコン（`24×24`）: `icon_wood`, `icon_food`, `icon_stone`, `icon_iron`, `icon_crystal`, `icon_treasure`
 
 ---

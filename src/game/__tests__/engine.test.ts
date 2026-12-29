@@ -37,6 +37,7 @@ import {
   isoToWorld,
   stepTownSim,
   syncTownSimAgents,
+  triggerTreeChopEffect,
   worldToIso,
 } from '../townSim.ts';
 
@@ -422,5 +423,52 @@ describe('core game engine rules', () => {
     );
     expect(partyAgents.length).toBeGreaterThan(0);
     expect(partyAgents.some((a) => a.state === 'dungeon')).toBe(true);
+  });
+
+  it('cycles 5-frame chop, walk, and work animations cleanly', () => {
+    const state = createInitialState(1000);
+    const sim = createTownSim();
+    syncTownSimAgents(sim, state);
+
+    // Phase 0 woodcutter chop: windup (3) -> strike (4) -> idle (0)
+    const wc = sim.agents[0];
+    expect(wc.sheet).toBe('sprites/woodcutter_sheet.png');
+    triggerTreeChopEffect(sim, 1, fixedRng(0.2));
+    expect(wc.animFrame).toBe(3);
+    stepTownSim(sim, state, 0.08, fixedRng(0.2));
+    expect(wc.animFrame).toBe(3);
+    stepTownSim(sim, state, 0.1, fixedRng(0.2));
+    expect(wc.animFrame).toBe(4);
+    stepTownSim(sim, state, 0.1, fixedRng(0.2));
+    stepTownSim(sim, state, 0.1, fixedRng(0.2));
+    expect(wc.animFrame).toBe(0);
+
+    // Walking and working frames on farmer
+    state.facilities.farm = 1;
+    syncTownSimAgents(sim, state);
+    const farmer = sim.agents.find((a) => a.kind === 'farmer')!;
+    farmer.path = [{ x: 6, y: 10 }, { x: 6, y: 9 }];
+    farmer.state = 'walk';
+    farmer.walkPhase = 0;
+    const walkFrames = new Set<number>();
+    for (let i = 0; i < 12; i++) {
+      stepTownSim(sim, state, 0.06, fixedRng(0.2));
+      walkFrames.add(farmer.animFrame);
+    }
+    expect(walkFrames.has(1)).toBe(true);
+    expect(walkFrames.has(2)).toBe(true);
+
+    // Working farmer cycles through windup (3) and strike (4)
+    farmer.path = [];
+    farmer.state = 'work';
+    farmer.workPhase = 0;
+    farmer.timer = 5;
+    const workFrames = new Set<number>();
+    for (let i = 0; i < 18; i++) {
+      stepTownSim(sim, state, 0.05, fixedRng(0.2));
+      workFrames.add(farmer.animFrame);
+    }
+    expect(workFrames.has(3)).toBe(true);
+    expect(workFrames.has(4)).toBe(true);
   });
 });
