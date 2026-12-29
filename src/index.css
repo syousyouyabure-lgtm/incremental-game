@@ -673,6 +673,49 @@ textarea {
   font-weight: inherit;
 }
 
+.facility-cat-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.facility-cat-btn {
+  flex: 1;
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 2px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--border);
+}
+
+.facility-cat-btn.active {
+  background: #4e3522;
+  color: #ffe299;
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
+.facility-cat-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fffef5;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  border: 1px solid #234f1b;
+}
+
 .card-list {
   display: flex;
   flex-direction: column;

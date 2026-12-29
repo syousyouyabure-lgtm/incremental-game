@@ -4,14 +4,21 @@ import type {
   BuffDef,
   BuffId,
   DungeonBiome,
+  FacilityCategory,
   FacilityDef,
   FacilityId,
   JobDef,
   ResourceId,
 } from './types.ts';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'lumber_labyrinth_save_v1';
+
+export const FACILITY_CATEGORIES: { id: FacilityCategory; label: string }[] = [
+  { id: 'production', label: '生産' },
+  { id: 'support', label: '支援' },
+  { id: 'adventurer', label: '冒険者' },
+];
 
 export const RESOURCE_META: Record<
   ResourceId,
@@ -51,9 +58,9 @@ export const FACILITY_ORDER: FacilityId[] = [
   'clocktower',
   'mine',
   'inn',
+  'guild',
   'weaponShop',
   'armorShop',
-  'guild',
   'arcaneLab',
 ];
 
@@ -61,6 +68,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   cabin: {
     id: 'cabin',
     name: '木こりの小屋',
+    category: 'production',
     workerTitle: '木こり',
     description: '木こりが1人増え、自動伐採が早くなる（Lv1: 10秒に1回、タップ量は不変）。',
     sprite: '/sprites/cabin.png',
@@ -71,6 +79,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   farm: {
     id: 'farm',
     name: '畑',
+    category: 'production',
     workerTitle: '農夫',
     description: '遠征や呼び込みに使う食料を少しずつ生産する。',
     sprite: '/sprites/farm.png',
@@ -81,6 +90,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   warehouse: {
     id: 'warehouse',
     name: '倉庫',
+    category: 'support',
     workerTitle: '番人',
     description: '木材・食料・石材・鉄鉱石の保管上限を拡張する。',
     sprite: '/sprites/warehouse.png',
@@ -91,6 +101,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   clocktower: {
     id: 'clocktower',
     name: '時計塔',
+    category: 'support',
     workerTitle: '時計守',
     description: 'オフライン進行できる時間上限を延ばす（初期0分）。',
     sprite: '/sprites/clocktower.png',
@@ -101,6 +112,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   mine: {
     id: 'mine',
     name: '採掘場',
+    category: 'production',
     workerTitle: '鉱夫',
     description: '石材と鉄鉱石を少しずつ掘り出す。',
     sprite: '/sprites/mine.png',
@@ -111,6 +123,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   inn: {
     id: 'inn',
     name: '宿屋',
+    category: 'adventurer',
     workerTitle: '亭主',
     description: '冒険者が来訪する。滞在枠が増え来訪も早まる。',
     sprite: '/sprites/inn.png',
@@ -121,6 +134,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   weaponShop: {
     id: 'weaponShop',
     name: '武器屋',
+    category: 'adventurer',
     workerTitle: '鍛冶師',
     description: '全冒険者の攻撃力(ATK)に共通倍率を上乗せする。',
     sprite: '/sprites/weapon_shop.png',
@@ -131,6 +145,7 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   armorShop: {
     id: 'armorShop',
     name: '防具屋',
+    category: 'adventurer',
     workerTitle: '防具職人',
     description: '全冒険者のHPと防御力(DEF)に共通倍率を上乗せする。',
     sprite: '/sprites/armor_shop.png',
@@ -141,16 +156,25 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
   guild: {
     id: 'guild',
     name: '冒険者ギルド',
+    category: 'adventurer',
     workerTitle: '受付嬢',
-    description: 'Lv1で無限迷宮を解放。発展度と遠征支援を強化。',
+    description: 'Lv1で無限迷宮を解放。Lv2〜4でパーティ最大人数を2→5人へ拡張（全4段階）。',
     sprite: '/sprites/guild.png',
     scoreWeight: 4,
-    baseCost: { wood: 160, food: 75, stone: 45, iron: 18 },
-    costGrowth: 1.5,
+    baseCost: { wood: 90, food: 40, stone: 15 },
+    costGrowth: 1,
+    maxLevel: 4,
+    levelCosts: [
+      { wood: 90, food: 40, stone: 15 },
+      { wood: 300, food: 150, stone: 100, iron: 45 },
+      { wood: 800, food: 450, stone: 300, iron: 150, crystal: 8 },
+      { wood: 2000, food: 1200, stone: 800, iron: 400, crystal: 35 },
+    ],
   },
   arcaneLab: {
     id: 'arcaneLab',
     name: '魔導工房',
+    category: 'production',
     workerTitle: '魔導士',
     description: '魔晶石を精製し、全資源の生産と発展度を底上げする。',
     sprite: '/sprites/arcane_lab.png',
@@ -280,7 +304,7 @@ export const BUFF_ORDER: BuffId[] = [
   'capBoost',
   'offlineBoost',
   'innSpeed',
-  'partySlot',
+  'floorRecovery',
   'adventurerPower',
   'shopSynergy',
   'eliteVisitor',
@@ -344,15 +368,15 @@ export const BUFFS: Record<BuffId, BuffDef> = {
     costGrowth: 2.3,
     effectLabel: (lv) => `来訪間隔 -${lv * 2}秒`,
   },
-  partySlot: {
-    id: 'partySlot',
+  floorRecovery: {
+    id: 'floorRecovery',
     name: '隊長の旗印',
     category: 'adventurer',
-    description: '迷宮へ出撃できるパーティ人数を拡張（初期2人）。',
-    maxLevel: 3,
-    baseCost: 30,
-    costGrowth: 5.5,
-    effectLabel: (lv) => `最大編成 ${2 + lv}人`,
+    description: 'フロア突破時にパーティ全員のHPを追加回復する（基礎8%に上乗せ）。',
+    maxLevel: 10,
+    baseCost: 24,
+    costGrowth: 2.5,
+    effectLabel: (lv) => `突破回復 +${lv * 6}%（計${8 + lv * 6}%）`,
   },
   adventurerPower: {
     id: 'adventurerPower',

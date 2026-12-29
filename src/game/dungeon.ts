@@ -453,10 +453,11 @@ function advanceRoomOrFloor(state: GameState, rng: RngFn): void {
     state.dungeon.bestFloor = floor.floor;
   }
 
-  // Small breather heal between floors.
+  // Breather heal between floors (base 8% + floorRecovery +6%/Lv).
+  const healRatio = Math.min(1, 0.08 + state.buffs.floorRecovery * 0.06);
   for (const u of state.dungeon.units) {
     if (u.hp > 0) {
-      u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.08));
+      u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * healRatio));
     }
   }
 

@@ -12,6 +12,8 @@ export type FacilityId =
   | 'guild'
   | 'arcaneLab';
 
+export type FacilityCategory = 'production' | 'support' | 'adventurer';
+
 export type AdventurerJob = 'warrior' | 'swordsman' | 'cleric' | 'rogue' | 'mage';
 
 export type AdventurerGrade = 'C' | 'B' | 'A' | 'S' | '★';
@@ -27,7 +29,7 @@ export type BuffId =
   | 'tapBoost'
   | 'capBoost'
   | 'offlineBoost'
-  | 'partySlot'
+  | 'floorRecovery'
   | 'adventurerPower'
   | 'shopSynergy'
   | 'eliteVisitor'
@@ -166,12 +168,15 @@ export interface DungeonState {
 export interface FacilityDef {
   id: FacilityId;
   name: string;
+  category: FacilityCategory;
   workerTitle: string;
   description: string;
   sprite: string;
   scoreWeight: number;
   baseCost: Partial<ResourceBag>;
   costGrowth: number;
+  maxLevel?: number;
+  levelCosts?: Partial<ResourceBag>[];
   unlockHint?: string;
 }
 

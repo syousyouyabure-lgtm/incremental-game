@@ -26,7 +26,7 @@ function normalizeAdventurers(rawList: unknown): Adventurer[] {
 
 export function mergeSaveWithDefaults(raw: unknown): GameState | null {
   if (!isRecord(raw)) return null;
-  if (typeof raw.version !== 'number' || !isRecord(raw.resources) || !isRecord(raw.facilities)) {
+  if (raw.version !== SAVE_VERSION || !isRecord(raw.resources) || !isRecord(raw.facilities)) {
     return null;
   }
 

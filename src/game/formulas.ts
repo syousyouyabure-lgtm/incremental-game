@@ -39,8 +39,18 @@ export function getTotalWorkers(state: GameState): number {
   return workers;
 }
 
+export function getRemainingFacilityLevels(id: FacilityId, currentLevel: number): number {
+  const max = FACILITIES[id].maxLevel;
+  if (max === undefined) return Number.POSITIVE_INFINITY;
+  return Math.max(0, max - currentLevel);
+}
+
 export function getFacilityCost(id: FacilityId, level: number): Partial<ResourceBag> {
   const def = FACILITIES[id];
+  if (def.maxLevel !== undefined && level >= def.maxLevel) return {};
+  if (def.levelCosts && def.levelCosts[level]) {
+    return { ...def.levelCosts[level] };
+  }
   const scale = Math.pow(def.costGrowth, level);
   const cost: Partial<ResourceBag> = {};
   for (const [res, base] of Object.entries(def.baseCost) as [ResourceId, number][]) {
@@ -55,7 +65,8 @@ export function getBulkFacilityCost(
   count: number,
 ): Partial<ResourceBag> {
   const total: Partial<ResourceBag> = {};
-  for (let i = 0; i < count; i++) {
+  const actualCount = Math.min(count, getRemainingFacilityLevels(id, startLevel));
+  for (let i = 0; i < actualCount; i++) {
     const step = getFacilityCost(id, startLevel + i);
     for (const [res, amount] of Object.entries(step) as [ResourceId, number][]) {
       total[res] = (total[res] ?? 0) + amount;
@@ -77,9 +88,10 @@ export function getMaxAffordableCount(
   limit = 100,
 ): number {
   const start = state.facilities[id];
+  const cap = Math.min(limit, getRemainingFacilityLevels(id, start));
   const running: Partial<ResourceBag> = {};
   let count = 0;
-  for (let i = 0; i < limit; i++) {
+  for (let i = 0; i < cap; i++) {
     const step = getFacilityCost(id, start + i);
     let ok = true;
     for (const [res, amount] of Object.entries(step) as [ResourceId, number][]) {
@@ -193,7 +205,7 @@ export function getSummonFoodCost(state: GameState): number {
 }
 
 export function getPartyCapacity(state: GameState): number {
-  return 2 + state.buffs.partySlot;
+  return Math.min(5, Math.max(2, state.facilities.guild + 1));
 }
 
 export function getWeaponMultiplier(state: GameState): number {
@@ -299,7 +311,7 @@ export function getBuffCost(id: BuffId, level: number): number {
 export function getExpeditionFoodCost(state: GameState, partyCount?: number): number {
   const count = partyCount ?? Math.max(1, state.partyIds.length);
   const efficiency = Math.pow(0.92, state.buffs.foodEfficiency);
-  const guildDiscount = Math.max(0.7, 1 - Math.max(0, state.facilities.guild - 1) * 0.03);
+  const guildDiscount = Math.max(0.7, 1 - Math.max(0, state.facilities.guild - 1) * 0.05);
   return Math.max(5, Math.round((10 + count * 5) * efficiency * guildDiscount));
 }
 
@@ -326,5 +338,5 @@ export function getFloorBaseCrystal(floor: number): number {
 }
 
 export function getDungeonSpeedMultiplier(state: GameState): number {
-  return (1 + state.buffs.dungeonSpeed * 0.15) * (1 + Math.max(0, state.facilities.guild - 1) * 0.04);
+  return (1 + state.buffs.dungeonSpeed * 0.15) * (1 + Math.max(0, state.facilities.guild - 1) * 0.06);
 }

@@ -23,7 +23,7 @@ import {
   togglePartyMember,
   upgradeFacility,
 } from './game/engine.ts';
-import { getBuffCost } from './game/formulas.ts';
+import { getBuffCost, getPartyCapacity } from './game/formulas.ts';
 import {
   isMuted,
   playBuild,
@@ -167,8 +167,14 @@ export default function App() {
     if (res.ok) {
       playBuild();
       commit(true);
-      if (id === 'guild' && stateRef.current.facilities.guild === res.purchased) {
-        notify('無限迷宮が解放されました！');
+      if (id === 'guild') {
+        if (stateRef.current.facilities.guild === res.purchased) {
+          notify('無限迷宮が解放されました！');
+        } else {
+          notify(
+            `冒険者ギルドLv.${stateRef.current.facilities.guild}！最大${getPartyCapacity(stateRef.current)}人パーティで出撃可能！`,
+          );
+        }
       } else if (id === 'clocktower' && stateRef.current.facilities.clocktower === res.purchased) {
         notify('時計塔が建ち、オフライン進行が解放されました！');
       } else if (id === 'inn' && stateRef.current.facilities.inn === res.purchased) {

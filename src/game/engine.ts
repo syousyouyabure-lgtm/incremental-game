@@ -13,6 +13,7 @@ import {
   getOfflineCapMinutes,
   getPartyCapacity,
   getProductionRates,
+  getRemainingFacilityLevels,
   getResourceCaps,
   getRosterCapacity,
   getSummonFoodCost,
@@ -60,7 +61,7 @@ export function createInitialState(nowMs = Date.now()): GameState {
       tapBoost: 0,
       capBoost: 0,
       offlineBoost: 0,
-      partySlot: 0,
+      floorRecovery: 0,
       adventurerPower: 0,
       shopSynergy: 0,
       eliteVisitor: 0,
@@ -192,10 +193,13 @@ export function upgradeFacility(
   id: FacilityId,
   countRequest: number | 'max',
 ): { ok: boolean; purchased: number } {
+  const remaining = getRemainingFacilityLevels(id, state.facilities[id]);
+  if (remaining <= 0) return { ok: false, purchased: 0 };
+
   const maxBuy =
     countRequest === 'max'
       ? Math.max(0, getMaxAffordableCount(state, id))
-      : Math.max(1, countRequest);
+      : Math.min(remaining, Math.max(1, countRequest));
   if (maxBuy <= 0) return { ok: false, purchased: 0 };
 
   const cost = getBulkFacilityCost(id, state.facilities[id], maxBuy);

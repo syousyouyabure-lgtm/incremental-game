@@ -19,6 +19,7 @@ import {
   getBuffCost,
   getChopAmount,
   getExpeditionFoodCost,
+  getFacilityCost,
   getOfflineCapMinutes,
   getPartyCapacity,
   getProductionRates,
@@ -28,7 +29,7 @@ import {
   getWeaponMultiplier,
 } from '../formulas.ts';
 import { formatNumber, formatRate } from '../format.ts';
-import { exportSaveString, importSaveString } from '../storage.ts';
+import { exportSaveString, importSaveString, mergeSaveWithDefaults } from '../storage.ts';
 
 function fixedRng(val = 0.5): () => number {
   return () => val;
@@ -214,15 +215,45 @@ describe('core game engine rules', () => {
     expect(state.unlocked.tabs.treasure).toBe(true);
   });
 
-  it('escalates permanent buff costs sharply, expands party slots, and supports auto-dispatch', () => {
+  it('caps guild at 4 tiers for party expansion, escalates floorRecovery, and supports auto-dispatch', () => {
+    const guildLv1 = getFacilityCost('guild', 0);
+    const weaponLv1 = getFacilityCost('weaponShop', 0);
+    expect(guildLv1.iron).toBeUndefined();
+    expect(guildLv1.wood ?? 0).toBeLessThan(weaponLv1.wood ?? 0);
+    expect(guildLv1.stone ?? 0).toBeLessThan(weaponLv1.stone ?? 0);
+
+    const guildState = createInitialState(1000);
+    guildState.resources = {
+      wood: 100_000,
+      food: 100_000,
+      stone: 100_000,
+      iron: 100_000,
+      crystal: 10_000,
+      treasure: 0,
+    };
+    expect(getPartyCapacity(guildState)).toBe(2);
+    expect(upgradeFacility(guildState, 'guild', 1).ok).toBe(true);
+    expect(guildState.facilities.guild).toBe(1);
+    expect(getPartyCapacity(guildState)).toBe(2);
+    expect(upgradeFacility(guildState, 'guild', 1).ok).toBe(true);
+    expect(guildState.facilities.guild).toBe(2);
+    expect(getPartyCapacity(guildState)).toBe(3);
+    expect(upgradeFacility(guildState, 'guild', 1).ok).toBe(true);
+    expect(guildState.facilities.guild).toBe(3);
+    expect(getPartyCapacity(guildState)).toBe(4);
+    expect(upgradeFacility(guildState, 'guild', 'max')).toEqual({ ok: true, purchased: 1 });
+    expect(guildState.facilities.guild).toBe(4);
+    expect(getPartyCapacity(guildState)).toBe(5);
+    expect(upgradeFacility(guildState, 'guild', 1)).toEqual({ ok: false, purchased: 0 });
+    expect(upgradeFacility(guildState, 'guild', 'max')).toEqual({ ok: false, purchased: 0 });
+
     const state = createInitialState(1000);
-    expect(getBuffCost('partySlot', 0)).toBeLessThan(getBuffCost('partySlot', 1));
-    expect(getBuffCost('partySlot', 2)).toBeGreaterThan(getBuffCost('partySlot', 1) * 5);
+    expect(getBuffCost('floorRecovery', 0)).toBeLessThan(getBuffCost('floorRecovery', 1));
+    expect(getBuffCost('floorRecovery', 2)).toBeGreaterThan(getBuffCost('floorRecovery', 1) * 2);
 
     state.resources.treasure = 10_000;
-    expect(getPartyCapacity(state)).toBe(2);
-    expect(buyBuff(state, 'partySlot').ok).toBe(true);
-    expect(getPartyCapacity(state)).toBe(3);
+    expect(buyBuff(state, 'floorRecovery').ok).toBe(true);
+    expect(state.buffs.floorRecovery).toBe(1);
 
     expect(buyBuff(state, 'autoDispatch').ok).toBe(true);
     expect(state.dungeon.autoDispatch).toBe(true);
@@ -297,5 +328,11 @@ describe('core game engine rules', () => {
     expect(formatNumber(123.9)).toBe('123');
     expect(formatNumber(1250)).toBe('1.25K');
     expect(formatRate(0.1)).toBe('0.1/s');
+  });
+
+  it('rejects old save versions so incompatible v1 saves reset cleanly', () => {
+    const state = createInitialState(1000);
+    const oldSave = { ...state, version: 1 };
+    expect(mergeSaveWithDefaults(oldSave)).toBeNull();
   });
 });
